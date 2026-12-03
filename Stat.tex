@@ -1,0 +1,589 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{248,248,248}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.94,0.16,0.16}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\BuiltInTok}[1]{#1}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.64,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\ImportTok}[1]{#1}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.00,0.00}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={Exploratory Data Analysis: Student Performance},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Exploratory Data Analysis: Student Performance}
+\author{}
+\date{\vspace{-2.5em}Last updated on 2026-12-03}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+\section{Preprocess the Data / Missing Values /
+Outliers}\label{preprocess-the-data-missing-values-outliers}
+
+\begin{itemize}
+\tightlist
+\item
+  Check for missing values and duplicate rows.
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(}\FunctionTok{is.na}\NormalTok{(math))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(}\FunctionTok{is.na}\NormalTok{(por))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(}\FunctionTok{duplicated}\NormalTok{(math))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(}\FunctionTok{duplicated}\NormalTok{(por))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0
+\end{verbatim}
+
+\begin{itemize}
+\tightlist
+\item
+  Students with a final grade of 0 (likely dropped out or missed the
+  exam).
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(math}\SpecialCharTok{$}\NormalTok{G3 }\SpecialCharTok{==} \DecValTok{0}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 38
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(por}\SpecialCharTok{$}\NormalTok{G3 }\SpecialCharTok{==} \DecValTok{0}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 15
+\end{verbatim}
+
+\begin{itemize}
+\tightlist
+\item
+  Check absences for outliers.
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{boxplot}\NormalTok{(math\_clean}\SpecialCharTok{$}\NormalTok{absences, }\AttributeTok{main =} \StringTok{"Absences (outliers)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/outliers-1.pdf}}
+
+\section{Summarize Data / Variables}\label{summarize-data-variables}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{str}\NormalTok{(math\_clean)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 'data.frame':    357 obs. of  33 variables:
+##  $ school    : chr  "GP" "GP" "GP" "GP" ...
+##  $ sex       : chr  "F" "F" "F" "F" ...
+##  $ age       : int  18 17 15 15 16 16 16 17 15 15 ...
+##  $ address   : chr  "U" "U" "U" "U" ...
+##  $ famsize   : chr  "GT3" "GT3" "LE3" "GT3" ...
+##  $ Pstatus   : chr  "A" "T" "T" "T" ...
+##  $ Medu      : int  4 1 1 4 3 4 2 4 3 3 ...
+##  $ Fedu      : int  4 1 1 2 3 3 2 4 2 4 ...
+##  $ Mjob      : chr  "at_home" "at_home" "at_home" "health" ...
+##  $ Fjob      : chr  "teacher" "other" "other" "services" ...
+##  $ reason    : chr  "course" "course" "other" "home" ...
+##  $ guardian  : chr  "mother" "father" "mother" "mother" ...
+##  $ traveltime: int  2 1 1 1 1 1 1 2 1 1 ...
+##  $ studytime : int  2 2 2 3 2 2 2 2 2 2 ...
+##  $ failures  : int  0 0 3 0 0 0 0 0 0 0 ...
+##  $ schoolsup : chr  "yes" "no" "yes" "no" ...
+##  $ famsup    : chr  "no" "yes" "no" "yes" ...
+##  $ paid      : chr  "no" "no" "yes" "yes" ...
+##  $ activities: chr  "no" "no" "no" "yes" ...
+##  $ nursery   : chr  "yes" "no" "yes" "yes" ...
+##  $ higher    : chr  "yes" "yes" "yes" "yes" ...
+##  $ internet  : chr  "no" "yes" "yes" "yes" ...
+##  $ romantic  : chr  "no" "no" "no" "yes" ...
+##  $ famrel    : int  4 5 4 3 4 5 4 4 4 5 ...
+##  $ freetime  : int  3 3 3 2 3 4 4 1 2 5 ...
+##  $ goout     : int  4 3 2 2 2 2 4 4 2 1 ...
+##  $ Dalc      : int  1 1 2 1 1 1 1 1 1 1 ...
+##  $ Walc      : int  1 1 3 1 2 2 1 1 1 1 ...
+##  $ health    : int  3 3 3 5 5 5 3 1 1 5 ...
+##  $ absences  : int  6 4 10 2 4 10 0 6 0 0 ...
+##  $ G1        : int  5 5 7 15 6 15 12 6 16 14 ...
+##  $ G2        : int  6 5 8 14 10 15 12 5 18 15 ...
+##  $ G3        : int  6 6 10 15 10 15 11 6 19 15 ...
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{summary}\NormalTok{(math\_clean)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##        school           sex           age             address   
+##  Length   :357   Length   :357   Min.   :15.00   Length   :357  
+##  N.unique :  2   N.unique :  2   1st Qu.:16.00   N.unique :  2  
+##  N.blank  :  0   N.blank  :  0   Median :17.00   N.blank  :  0  
+##  Min.nchar:  2   Min.nchar:  1   Mean   :16.66   Min.nchar:  1  
+##  Max.nchar:  2   Max.nchar:  1   3rd Qu.:18.00   Max.nchar:  1  
+##                                  Max.   :22.00                  
+##       famsize         Pstatus         Medu            Fedu      
+##  Length   :357   Length   :357   Min.   :0.000   Min.   :0.000  
+##  N.unique :  2   N.unique :  2   1st Qu.:2.000   1st Qu.:2.000  
+##  N.blank  :  0   N.blank  :  0   Median :3.000   Median :3.000  
+##  Min.nchar:  3   Min.nchar:  1   Mean   :2.796   Mean   :2.546  
+##  Max.nchar:  3   Max.nchar:  1   3rd Qu.:4.000   3rd Qu.:3.000  
+##                                  Max.   :4.000   Max.   :4.000  
+##         Mjob            Fjob           reason         guardian  
+##  Length   :357   Length   :357   Length   :357   Length   :357  
+##  N.unique :  5   N.unique :  5   N.unique :  4   N.unique :  3  
+##  N.blank  :  0   N.blank  :  0   N.blank  :  0   N.blank  :  0  
+##  Min.nchar:  5   Min.nchar:  5   Min.nchar:  4   Min.nchar:  5  
+##  Max.nchar:  8   Max.nchar:  8   Max.nchar: 10   Max.nchar:  6  
+##                                                                 
+##    traveltime      studytime        failures          schoolsup  
+##  Min.   :1.000   Min.   :1.000   Min.   :0.0000   Length   :357  
+##  1st Qu.:1.000   1st Qu.:1.000   1st Qu.:0.0000   N.unique :  2  
+##  Median :1.000   Median :2.000   Median :0.0000   N.blank  :  0  
+##  Mean   :1.431   Mean   :2.042   Mean   :0.2717   Min.nchar:  2  
+##  3rd Qu.:2.000   3rd Qu.:2.000   3rd Qu.:0.0000   Max.nchar:  3  
+##  Max.   :4.000   Max.   :4.000   Max.   :3.0000                  
+##        famsup           paid         activities       nursery   
+##  Length   :357   Length   :357   Length   :357   Length   :357  
+##  N.unique :  2   N.unique :  2   N.unique :  2   N.unique :  2  
+##  N.blank  :  0   N.blank  :  0   N.blank  :  0   N.blank  :  0  
+##  Min.nchar:  2   Min.nchar:  2   Min.nchar:  2   Min.nchar:  2  
+##  Max.nchar:  3   Max.nchar:  3   Max.nchar:  3   Max.nchar:  3  
+##                                                                 
+##        higher         internet        romantic       famrel     
+##  Length   :357   Length   :357   Length   :357   Min.   :1.000  
+##  N.unique :  2   N.unique :  2   N.unique :  2   1st Qu.:4.000  
+##  N.blank  :  0   N.blank  :  0   N.blank  :  0   Median :4.000  
+##  Min.nchar:  2   Min.nchar:  2   Min.nchar:  2   Mean   :3.955  
+##  Max.nchar:  3   Max.nchar:  3   Max.nchar:  3   3rd Qu.:5.000  
+##                                                  Max.   :5.000  
+##     freetime         goout            Dalc            Walc      
+##  Min.   :1.000   Min.   :1.000   Min.   :1.000   Min.   :1.000  
+##  1st Qu.:3.000   1st Qu.:2.000   1st Qu.:1.000   1st Qu.:1.000  
+##  Median :3.000   Median :3.000   Median :1.000   Median :2.000  
+##  Mean   :3.246   Mean   :3.098   Mean   :1.496   Mean   :2.331  
+##  3rd Qu.:4.000   3rd Qu.:4.000   3rd Qu.:2.000   3rd Qu.:3.000  
+##  Max.   :5.000   Max.   :5.000   Max.   :5.000   Max.   :5.000  
+##      health         absences            G1              G2       
+##  Min.   :1.000   Min.   : 0.000   Min.   : 3.00   Min.   : 5.00  
+##  1st Qu.:3.000   1st Qu.: 2.000   1st Qu.: 9.00   1st Qu.: 9.00  
+##  Median :4.000   Median : 4.000   Median :11.00   Median :11.00  
+##  Mean   :3.549   Mean   : 6.317   Mean   :11.27   Mean   :11.36  
+##  3rd Qu.:5.000   3rd Qu.: 8.000   3rd Qu.:14.00   3rd Qu.:14.00  
+##  Max.   :5.000   Max.   :75.000   Max.   :19.00   Max.   :19.00  
+##        G3       
+##  Min.   : 4.00  
+##  1st Qu.: 9.00  
+##  Median :11.00  
+##  Mean   :11.52  
+##  3rd Qu.:14.00  
+##  Max.   :20.00
+\end{verbatim}
+
+\begin{itemize}
+\tightlist
+\item
+  Final grade (G3) summary.
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{math\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3), }\AttributeTok{sd\_G3 =} \FunctionTok{sd}\NormalTok{(G3),}
+                   \AttributeTok{median\_G3 =} \FunctionTok{median}\NormalTok{(G3), }\AttributeTok{pass\_rate =} \FunctionTok{mean}\NormalTok{(G3 }\SpecialCharTok{\textgreater{}=} \DecValTok{10}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##    mean_G3    sd_G3 median_G3 pass_rate
+## 1 11.52381 3.227797        11 0.7422969
+\end{verbatim}
+
+\begin{itemize}
+\tightlist
+\item
+  Mean final grade by group.
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{math\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(sex) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## # A tibble: 2 x 3
+##   sex       n mean_G3
+##   <chr> <int>   <dbl>
+## 1 F       185    11.2
+## 2 M       172    11.9
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{math\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(studytime) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## # A tibble: 4 x 3
+##   studytime     n mean_G3
+##       <int> <int>   <dbl>
+## 1         1    92    11.5
+## 2         2   182    11.1
+## 3         3    59    12.6
+## 4         4    24    12.7
+\end{verbatim}
+
+\begin{itemize}
+\tightlist
+\item
+  Counts of categorical variables.
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{table}\NormalTok{(math}\SpecialCharTok{$}\NormalTok{school)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  GP  MS 
+## 349  46
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{table}\NormalTok{(math}\SpecialCharTok{$}\NormalTok{higher)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  no yes 
+##  20 375
+\end{verbatim}
+
+\section{Visualize Data}\label{visualize-data}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{hist}\NormalTok{(math\_clean}\SpecialCharTok{$}\NormalTok{G3, }\AttributeTok{breaks =} \DecValTok{20}\NormalTok{, }\AttributeTok{main =} \StringTok{"Final grade (G3)"}\NormalTok{, }\AttributeTok{xlab =} \StringTok{"G3"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/hist-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{))}
+\FunctionTok{plot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ G1, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{pch =} \DecValTok{19}\NormalTok{, }\AttributeTok{main =} \StringTok{"Math: G1 vs G3"}\NormalTok{,}
+     \AttributeTok{xlab =} \StringTok{"First{-}period grade (G1)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{plot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ G1, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{pch =} \DecValTok{19}\NormalTok{, }\AttributeTok{main =} \StringTok{"Portuguese: G1 vs G3"}\NormalTok{,}
+     \AttributeTok{xlab =} \StringTok{"First{-}period grade (G1)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/test5-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{))}
+
+\CommentTok{\#  1 = \textless{}15 min, 2 = 15{-}30 min, 3 = 30{-}60 min, 4 = \textgreater{}60 min}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ traveltime, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by travel time"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Travel time (1 = \textless{}15 min, 4 = \textgreater{}60 min)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ traveltime, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by travel time"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Travel time (1 = \textless{}15 min, 4 = \textgreater{}60 min)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ sex, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by sex"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Sex"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ sex, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by sex"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Sex"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-2.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# 1 = \textless{}2 hrs, 2 = 2{-}5 hrs, 3 = 5{-}10 hrs, 4 = \textgreater{}10 hrs}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ studytime, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by study time"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Weekly study time (1 = \textless{}2 hrs, 4 = \textgreater{}10 hrs)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ studytime, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by study time"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Weekly study time (1 = \textless{}2 hrs, 4 = \textgreater{}10 hrs)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-3.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ higher, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by higher education"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Plans to pursue higher education"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ higher, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by higher education"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Plans to pursue higher education"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-4.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ failures, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by past failures"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Number of past class failures"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ failures, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by past failures"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Number of past class failures"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-5.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Medu, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by mother\textquotesingle{}s education"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Mother\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Medu, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by mother\textquotesingle{}s education"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Mother\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-6.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Father\textquotesingle{}s education: 0 = none, 1 = primary (4th grade), 2 = 5th{-}9th, 3 = secondary, 4 = higher}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Fedu, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by father\textquotesingle{}s education"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Father\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Fedu, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by father\textquotesingle{}s education"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Father\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-7.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Internet access at home}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ internet, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by home internet"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Internet access at home"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ internet, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by home internet"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Internet access at home"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-8.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Urban vs rural home address (rural students likely have longer commutes)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ address, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by home address"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Address (R = rural, U = urban)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ address, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by home address"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Address (R = rural, U = urban)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-9.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# School attended (the two schools may differ in commute and grading)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ school, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by school"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"School"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ school, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by school"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"School"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-10.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Extra paid classes in the subject (extra study time outside self{-}study)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ paid, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by paid extra classes"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Paid extra classes"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ paid, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by paid extra classes"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Paid extra classes"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-11.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# 1 = very low, 5 = very high (competes with study time)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ goout, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by going out"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Going out with friends (1 = very low, 5 = very high)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ goout, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by going out"}\NormalTok{,}
+        \AttributeTok{xlab =} \StringTok{"Going out with friends (1 = very low, 5 = very high)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-12.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+
+\end{document}
