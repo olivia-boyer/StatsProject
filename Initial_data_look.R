@@ -13,6 +13,7 @@ library(dplyr)
 library(ggplot2)
 install.packages(reshape2)
 library(reshape2)  
+
 d32<- d3 %>%
   subset(G3.x != 0 & G3.y != 0)
 shrunken_d32 <- d32 %>%
