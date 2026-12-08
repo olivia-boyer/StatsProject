@@ -1,0 +1,343 @@
+---
+title: 'Exploratory Data Analysis: Student Performance'
+date: "Last updated on `r Sys.Date()`"
+output:
+  word_document:
+    toc: true
+  html_document:
+    number_sections: true
+    toc: true
+  pdf_document:
+    number_sections: true
+    toc: true
+---
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+library(dplyr)
+library(ggplot2)
+library(knitr)
+
+math <- read.csv("student/student-mat.csv", sep = ";")
+por  <- read.csv("student/student-por.csv", sep = ";")
+
+# Preprocessing: remove students with a final grade of 0
+math_clean <- math %>% filter(G3 > 0)
+por_clean  <- por  %>% filter(G3 > 0) 
+```
+
+# Preprocess the Data / Missing Values / Outliers
+
+- Check for missing values and duplicate rows.
+
+```{r missing}
+sum(is.na(math))
+sum(is.na(por))
+
+sum(duplicated(math))
+sum(duplicated(por))
+```
+
+- Students with a final grade of 0 (likely dropped out or missed the exam).
+
+```{r zeros}
+sum(math$G3 == 0)
+sum(por$G3 == 0)
+```
+
+- Check absences for outliers.
+
+```{r outliers}
+boxplot(math_clean$absences, main = "Absences (outliers)")
+
+```
+
+# Summarize Data / Variables
+
+```{r structure}
+str(math_clean)
+summary(math_clean)
+
+```
+
+- Final grade (G3) summary.
+
+```{r g3-summary}
+math_clean %>% summarise(mean_G3 = mean(G3), sd_G3 = sd(G3),
+                   median_G3 = median(G3), pass_rate = mean(G3 >= 10))
+
+por_clean %>% summarise(mean_G3 = mean(G3), sd_G3 = sd(G3),
+                        median_G3 = median(G3), pass_rate = mean(G3 >= 10))
+
+```
+
+- Mean final grade by group.
+
+```{r group-summary}
+math_clean %>% group_by(sex) %>% summarise(n = n(), mean_G3 = mean(G3))
+math_clean %>% group_by(studytime) %>% summarise(n = n(), mean_G3 = mean(G3))
+
+por_clean %>% group_by(sex) %>% summarise(n = n(), mean_G3 = mean(G3))
+por_clean %>% group_by(studytime) %>% summarise(n = n(), mean_G3 = mean(G3))
+math_clean %>% group_by(traveltime) %>% summarise(n = n(), mean_G3 = mean(G3))
+por_clean %>% group_by(traveltime) %>% summarise(n = n(), mean_G3 = mean(G3))
+```
+
+- Counts of categorical variables.
+
+```{r counts}
+table(math$school)
+table(math$higher)
+```
+
+# Visualize Data 
+
+```{r hist}
+par(mfrow = c(1, 2))
+hist(math_clean$G3, breaks = 20, main = "Math: final grade", xlab = "G3")
+hist(por_clean$G3, breaks = 20, main = "Portuguese: final grade", xlab = "G3")
+par(mfrow = c(1, 1))
+```
+
+
+
+
+
+
+```{r test5}
+par(mfrow = c(1, 2))
+plot(G3 ~ G1, data = math_clean, pch = 19, main = "Math: G1 vs G3",
+     xlab = "First-period grade (G1)", ylab = "Final grade (G3)")
+plot(G3 ~ G1, data = por_clean, pch = 19, main = "Portuguese: G1 vs G3",
+     xlab = "First-period grade (G1)", ylab = "Final grade (G3)")
+par(mfrow = c(1, 1))
+```
+
+
+```{r boxplots, fig.width = 9, fig.height = 4}
+par(mfrow = c(1, 2))
+
+#  1 = <15 min, 2 = 15-30 min, 3 = 30-60 min, 4 = >60 min
+boxplot(G3 ~ traveltime, data = math_clean, main = "Math: G3 by travel time",
+        xlab = "Travel time (1 = <15 min, 4 = >60 min)", ylab = "Final grade (G3)")
+boxplot(G3 ~ traveltime, data = por_clean, main = "Portuguese: G3 by travel time",
+        xlab = "Travel time (1 = <15 min, 4 = >60 min)", ylab = "Final grade (G3)")
+
+boxplot(G3 ~ sex, data = math_clean, main = "Math: G3 by sex",
+        xlab = "Sex", ylab = "Final grade (G3)")
+boxplot(G3 ~ sex, data = por_clean, main = "Portuguese: G3 by sex",
+        xlab = "Sex", ylab = "Final grade (G3)")
+
+# 1 = <2 hrs, 2 = 2-5 hrs, 3 = 5-10 hrs, 4 = >10 hrs
+boxplot(G3 ~ studytime, data = math_clean, main = "Math: G3 by study time",
+        xlab = "Weekly study time (1 = <2 hrs, 4 = >10 hrs)", ylab = "Final grade (G3)")
+boxplot(G3 ~ studytime, data = por_clean, main = "Portuguese: G3 by study time",
+        xlab = "Weekly study time (1 = <2 hrs, 4 = >10 hrs)", ylab = "Final grade (G3)")
+
+boxplot(G3 ~ higher, data = math_clean, main = "Math: G3 by higher education",
+        xlab = "Plans to pursue higher education", ylab = "Final grade (G3)")
+boxplot(G3 ~ higher, data = por_clean, main = "Portuguese: G3 by higher education",
+        xlab = "Plans to pursue higher education", ylab = "Final grade (G3)")
+
+boxplot(G3 ~ failures, data = math_clean, main = "Math: G3 by past failures",
+        xlab = "Number of past class failures", ylab = "Final grade (G3)")
+boxplot(G3 ~ failures, data = por_clean, main = "Portuguese: G3 by past failures",
+        xlab = "Number of past class failures", ylab = "Final grade (G3)")
+
+
+boxplot(G3 ~ Medu, data = math_clean, main = "Math: G3 by mother's education",
+        xlab = "Mother's education (0 = none, 4 = higher)", ylab = "Final grade (G3)")
+boxplot(G3 ~ Medu, data = por_clean, main = "Portuguese: G3 by mother's education",
+        xlab = "Mother's education (0 = none, 4 = higher)", ylab = "Final grade (G3)")
+
+
+# Father's education: 0 = none, 1 = primary (4th grade), 2 = 5th-9th, 3 = secondary, 4 = higher
+boxplot(G3 ~ Fedu, data = math_clean, main = "Math: G3 by father's education",
+        xlab = "Father's education (0 = none, 4 = higher)", ylab = "Final grade (G3)")
+boxplot(G3 ~ Fedu, data = por_clean, main = "Portuguese: G3 by father's education",
+        xlab = "Father's education (0 = none, 4 = higher)", ylab = "Final grade (G3)")
+
+# Internet access at home
+boxplot(G3 ~ internet, data = math_clean, main = "Math: G3 by home internet",
+        xlab = "Internet access at home", ylab = "Final grade (G3)")
+boxplot(G3 ~ internet, data = por_clean, main = "Portuguese: G3 by home internet",
+        xlab = "Internet access at home", ylab = "Final grade (G3)")
+
+# Urban vs rural home address (rural students likely have longer commutes)
+boxplot(G3 ~ address, data = math_clean, main = "Math: G3 by home address",
+        xlab = "Address (R = rural, U = urban)", ylab = "Final grade (G3)")
+boxplot(G3 ~ address, data = por_clean, main = "Portuguese: G3 by home address",
+        xlab = "Address (R = rural, U = urban)", ylab = "Final grade (G3)")
+
+# School attended (the two schools may differ in commute and grading)
+boxplot(G3 ~ school, data = math_clean, main = "Math: G3 by school",
+        xlab = "School", ylab = "Final grade (G3)")
+boxplot(G3 ~ school, data = por_clean, main = "Portuguese: G3 by school",
+        xlab = "School", ylab = "Final grade (G3)")
+
+# Extra paid classes in the subject (extra study time outside self-study)
+boxplot(G3 ~ paid, data = math_clean, main = "Math: G3 by paid extra classes",
+        xlab = "Paid extra classes", ylab = "Final grade (G3)")
+boxplot(G3 ~ paid, data = por_clean, main = "Portuguese: G3 by paid extra classes",
+        xlab = "Paid extra classes", ylab = "Final grade (G3)")
+
+# 1 = very low, 5 = very high (competes with study time)
+boxplot(G3 ~ goout, data = math_clean, main = "Math: G3 by going out",
+        xlab = "Going out with friends (1 = very low, 5 = very high)", ylab = "Final grade (G3)")
+boxplot(G3 ~ goout, data = por_clean, main = "Portuguese: G3 by going out",
+        xlab = "Going out with friends (1 = very low, 5 = very high)", ylab = "Final grade (G3)")
+
+
+
+par(mfrow = c(1, 1))
+```
+
+
+
+
+```{r clean_g3}
+math_clean$G3 <- as.numeric(as.character(math_clean$G3))
+por_clean$G3  <- as.numeric(as.character(por_clean$G3))
+```
+
+```{r model_math}
+m_math <- lm(G3 ~ studytime + traveltime + failures, data = math_clean)
+summary(m_math)
+```
+
+```{r model_por}
+m_por <- lm(G3 ~ studytime + traveltime + failures, data = por_clean)
+summary(m_por)
+
+```
+```{r plot_main_models, fig.width = 7, fig.height = 4}
+library(ggplot2)
+
+coef_table <- function(model, subject) {
+  est <- coef(model)[-1]
+  ci  <- confint(model)[-1, ]
+  data.frame(term = names(est), estimate = est,
+             lower = ci[, 1], upper = ci[, 2], subject = subject)
+}
+
+main_df <- rbind(coef_table(m_math, "Math"),
+                 coef_table(m_por,  "Portuguese"))
+main_df$term <- factor(main_df$term,
+                       levels = c("failures", "traveltime", "studytime"),
+                       labels = c("Past failures", "Travel time", "Study time"))
+
+ggplot(main_df, aes(x = estimate, y = term, color = subject)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey60") +
+  geom_errorbarh(aes(xmin = lower, xmax = upper), height = 0.2,
+                 position = position_dodge(width = 0.5)) +
+  geom_point(size = 3, position = position_dodge(width = 0.5)) +
+  scale_color_manual(values = c(Math = "#0072B2", Portuguese = "#E69F00")) +
+  labs(title = "Effect on final grade, adjusting for the other predictors",
+       subtitle = "Points with 95% confidence intervals",
+       x = "Change in G3 per one-level increase", y = NULL, color = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+```
+
+```{r travel_vs_study}
+# Side question: do students with longer commutes study less?
+m_travel_study <- lm(studytime ~ traveltime, data = math_clean)
+summary(m_travel_study)
+```
+
+```{r plot_g3_travel}
+plot(G3 ~ traveltime, data = math_clean, pch = 10,
+     xlab = "Travel time (1 = <15 min ... 4 = >1 hr)",
+     ylab = "Final grade (G3)",
+     main = "Final Math grade vs. travel time")
+```
+```{r outliers}
+
+plot(G3 ~ traveltime, data = math_clean, pch = 10 )
+
+```
+```{r situational_vs_controllable}
+situational  <- c("Medu", "Fedu", "traveltime", "famsup", "internet", "health")
+controllable <- c("studytime", "failures", "higher", "romantic", "Dalc", "Walc")
+
+compare_groups <- function(df, subject) {
+  f_sit  <- reformulate(situational, response = "G3")
+  f_con  <- reformulate(controllable, response = "G3")
+  f_full <- reformulate(c(situational, controllable), response = "G3")
+
+  m_sit  <- lm(f_sit,  data = df)
+  m_con  <- lm(f_con,  data = df)
+  m_full <- lm(f_full, data = df)
+
+  cat("\n=====", subject, "=====\n")
+  cat("R² situational only: ", round(summary(m_sit)$r.squared, 3), "\n")
+  cat("R² controllable only:", round(summary(m_con)$r.squared, 3), "\n")
+  cat("R² full model:       ", round(summary(m_full)$r.squared, 3), "\n")
+
+  cat("\nDoes CONTROLLABLE add to situational?\n")
+  print(anova(m_sit, m_full))
+  cat("\nDoes SITUATIONAL add to controllable?\n")
+  print(anova(m_con, m_full))
+
+  print(summary(m_full))
+  invisible(m_full)
+}
+
+m_full_math <- compare_groups(math_clean, "Math")
+m_full_por  <- compare_groups(por_clean,  "Portuguese")
+```
+```{r plots_sit_vs_con, fig.width = 8, fig.height = 5}
+library(ggplot2)
+
+# Plot 1: R² by group and subject
+r2_df <- data.frame(
+  subject = rep(c("Math", "Portuguese"), each = 3),
+  model   = rep(c("Situational only", "Controllable only", "Full model"), 2),
+  r2      = c(0.065, 0.111, 0.152, 0.092, 0.252, 0.294)
+)
+r2_df$model <- factor(r2_df$model,
+                      levels = c("Situational only", "Controllable only", "Full model"))
+
+ggplot(r2_df, aes(x = subject, y = r2, fill = model)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_text(aes(label = sprintf("%.3f", r2)),
+            position = position_dodge(width = 0.8), vjust = -0.4, size = 3.5) +
+  scale_fill_manual(values = c("#E69F00", "#0072B2", "grey50")) +
+  labs(title = "Variation in final grade explained by each group of factors",
+       x = NULL, y = expression(R^2), fill = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+
+# Plot 2: coefficients with 95% CIs from the full models
+coef_table <- function(model, subject) {
+  est <- coef(model)[-1]
+  ci  <- confint(model)[-1, ]
+  data.frame(term = names(est), estimate = est,
+             lower = ci[, 1], upper = ci[, 2], subject = subject)
+}
+
+coef_df <- rbind(coef_table(m_full_math, "Math"),
+                 coef_table(m_full_por,  "Portuguese"))
+
+sit_terms <- c("Medu", "Fedu", "traveltime", "famsupyes", "internetyes", "health")
+coef_df$group <- ifelse(coef_df$term %in% sit_terms, "Situational", "Controllable")
+
+ggplot(coef_df, aes(x = estimate, y = reorder(term, estimate), color = group)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey60") +
+  geom_errorbarh(aes(xmin = lower, xmax = upper), height = 0.2) +
+  geom_point(size = 2.5) +
+  facet_wrap(~ subject) +
+  scale_color_manual(values = c(Situational = "#E69F00", Controllable = "#0072B2")) +
+  labs(title = "Estimated effect on final grade (full model, 95% CI)",
+       x = "Change in G3 per one-unit increase", y = NULL, color = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+```
+
+
+
+
+
+
