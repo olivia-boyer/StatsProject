@@ -23,4 +23,7 @@ MathEnvReg <- lm(formula =  Math ~ Fedu + Medu + traveltime.x + famsup.x + inter
 PortEnvReg <- lm(formula =  Portugese ~ Fedu + Medu + traveltime.y + famsup.y + internet + health.y, data = d32)
 MathSelfReg <- lm(formula = Math ~ studytime.x + failures.x + higher.x + romantic.x + Walc.x + Dalc.x, data = d32)
 PortSelfReg <- lm(formula = Portugese ~ studytime.y + failures.y + higher.y + romantic.y + Walc.y + Dalc.y, data = d32)
-summary(mreg)
+summary(MathEnvReg)
+summary(PortEnvReg)
+summary(MathSelfReg)
+summary(PortSelfReg)
