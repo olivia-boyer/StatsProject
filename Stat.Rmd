@@ -1,8 +1,10 @@
 ---
-title: "Situational vs. Controllable Factors in Student Performance"
-author: "Ghislaine Niyodusenga, Shalom Lencha, Olivia Boyer"
-date: "`r Sys.Date()`"
+title: "Analysis of Factors Affecting Student Performance in Portugal"
+date: "Last updated on `r Sys.Date()`"
 output:
+  html_document:
+    toc: true
+    toc_float: true
   word_document:
     toc: true
   pdf_document:
@@ -10,456 +12,798 @@ output:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 9,
+  fig.height = 5
+)
+
 library(tidyverse)
-```
+library(knitr)
 
-```{r data}
+subject_colors <- c(
+  Math = "#EF7900",
+  Portuguese = "#359F9B"
+)
 
-d1 <- read.table("student/student-mat.csv", sep = ";", header = TRUE)
-d2 <- read.table("student/student-por.csv", sep = ";", header = TRUE)
+group_colors <- c(
+  Situational = "#E69F00",
+  Controllable = "#0072B2"
+)
 
-# Keep students who appear in both files, matched on 13 background variables
-d3 <- merge(d1, d2, by = c("school", "sex", "age", "address", "famsize", "Pstatus",
-                           "Medu", "Fedu", "Mjob", "Fjob", "reason", "nursery", "internet"))
-
-# Drop final grades of 0 
-d32 <- d3 %>%
-  subset(G3.x != 0 & G3.y != 0) %>%
-  rename("Math" = "G3.x", "Portuguese" = "G3.y")
+theme_set(
+  theme_minimal() +
+    theme(legend.position = "bottom")
+)
 ```
 
 # 1. Research Question
 
-**Question:** Do situational factors that the student has no control over have more
-influence on final grade than active choices made by the student and their family?
-How does this influence vary by subject (Math vs. Portuguese)?
+To what extent do situational factors and controllable factors explain variation in final grades, and how does their relative importance differ between Mathematics and Portuguese?
 
-**Response variable:** the student's final grade (G3, on a 0–20 scale) in Math and in
-Portuguese.
+**Explanatory variables:** Selected situational and controllable factors.
 
-**Explanatory variables:** we sorted every background variable in the dataset into two
-groups. When a variable could fit either group, we put it in the controllable group,
-because the situational group was already larger.
+**Response variables:** Students' final grades in Mathematics and Portuguese.
 
+# 2. Dataset Overview
 
+The student performance datasets contain demographic, family, academic, and behavioral information about students in Portugal.
 
-- **Situational:** Medu, Fedu, traveltime, famsup, internet, health
-- **Controllable:** studytime, failures, higher, romantic, Dalc, Walc
+Final grades range from 0 to 20. We focus on matched students to compare academic performance across the two subjects.
 
-**Hypotheses**
+Since the dataset is observational, we examine associations rather than causal relationships.
 
-- H0: Situational factors do not have more influence on final grade than controllable
-  factors, and this does not differ by subject.
-- HA: Situational factors have more influence on final grade than controllable factors,
-  and the difference is larger in Portuguese than in Math.
+# 3. Data Preparation
 
-**Why these variables fit the question.** Final grade is the most direct measure of
-academic performance in each subject, and it is recorded for both subjects for the same
-students. Splitting the predictors by whether the student can change them lets us ask
-which kind of factor explains more of the variation in grades. Because the merged data
-has both grades for each student, we can compare the two subjects within the same group
-of students.
+## 3.1 Load and merge the datasets
 
-# 2. Data Source
+```{r load-data}
+math <- read.csv(
+  "student/student-mat.csv",
+  sep = ";"
+)
 
-**Who:** Paulo Cortez and Alice Silva, University of Minho, Portugal.
+por <- read.csv(
+  "student/student-por.csv",
+  sep = ";"
+)
 
-**What:** grades plus demographic, social and school-related information for secondary
-school students in two subjects, Mathematics (395 students) and Portuguese (649
-students). The dataset has 33 variables.
+matching_vars <- c(
+  "school", "sex", "age", "address",
+  "famsize", "Pstatus", "Medu", "Fedu",
+  "Mjob", "Fjob", "reason", "nursery",
+  "internet"
+)
 
-**When:** the 2005–2006 school year.
+d3 <- merge(
+  math,
+  por,
+  by = matching_vars
+)
 
-**Where:** two public secondary schools in the Alentejo region of Portugal, Gabriel
-Pereira (GP) and Mousinho da Silveira (MS).
-
-**How:** grades and absences came from school reports. Everything else came from a
-one-page questionnaire of closed questions, reviewed by school staff, pretested on 15
-students and answered in class by 788 students. Answers that could not be matched to a
-school report were discarded.
-
-**Why:** Portugal had high rates of student failure and early school leaving. The authors
-wanted to predict student achievement and find the factors linked to success or failure.
-
-**Grades:** each subject is graded on a 0–20 scale in three periods. G1 and G2 are the
-first- and second-period grades, and G3 is the final grade. A G3 of 10 or above is a pass.
-G3 is strongly correlated with G1 and G2. We leave G1 and G2 out of our models: predicting
-the final grade from earlier grades is easy but tells us little about which background
-factors matter.
-
-**Source:** Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning
-Repository. https://doi.org/10.24432/C5TG7T. Paper: Cortez, P. & Silva, A. (2008). Using
-Data Mining to Predict Secondary School Student Performance. *Proceedings of the 5th
-Future Business Technology Conference*, 5–12.
-
-## 2.1 Data structure and variable types
-
-```{r structure}
-dim(d1); dim(d2)
-str(d1)
+dim(math)
+dim(por)
+dim(d3)
 ```
 
-| Type | Variables |
-|---|---|
-| Binary | school, sex, address, famsize, Pstatus, schoolsup, famsup, paid, activities, nursery, higher, internet, romantic |
-| Nominal | Mjob, Fjob, reason, guardian |
-| Ordinal (coded 0–4 or 1–5) | Medu, Fedu, traveltime, studytime, famrel, freetime, goout, Dalc, Walc, health |
-| Count | failures (0–3), absences (0–75) |
-| Numeric | age (15–22), G1, G2, G3 (0–20) |
+The datasets are merged using 13 matching variables to identify students who appear in both subject datasets.
 
-The ordinal variables are coded as numbers, and we enter them in the regression as
-numbers. This assumes each step up the scale has the same effect on grades (for
-example, going from 1 to 2 on study time matters as much as going from 3 to 4).
+## 3.2 Missing values and duplicates
 
-**Merging the two files.** About 380 students took both subjects. We matched them on the
-13 background variables that should be the same in both files. The other shared variables
-appear twice after the merge, with `.x` for the Math file and `.y` for the Portuguese
-file.
+```{r data-quality}
+# Missing values
+sum(is.na(math))
+sum(is.na(por))
+sum(is.na(d3))
 
-# 3. Exploratory Data Analysis
+# Duplicate rows
+sum(duplicated(math))
+sum(duplicated(por))
+sum(duplicated(d3))
 
-```{r eda-setup}
-nrow(d3)    # students in both files
-nrow(d32)   # after dropping G3 = 0 in either subject
+# Zero final grades
+sum(math$G3 == 0)
+sum(por$G3 == 0)
+
+table(
+  Math_zero = d3$G3.x == 0,
+  Portuguese_zero = d3$G3.y == 0
+)
 ```
 
-## 3.1 Preprocessing: missing values, the G3 = 0 students, outliers
+## 3.3 Clean the datasets
 
-```{r eda-missing}
-sum(is.na(d3)); sum(duplicated(d3))
+```{r clean-data}
+# Separate subject datasets
+math_clean <- math %>%
+  filter(G3 > 0)
+
+por_clean <- por %>%
+  filter(G3 > 0)
+
+# Matched student dataset
+d32 <- d3 %>%
+  filter(G3.x > 0, G3.y > 0) %>%
+  rename(
+    Math = G3.x,
+    Portuguese = G3.y
+  )
+
+dim(math_clean)
+dim(por_clean)
+dim(d32)
 ```
 
-```{r eda-zeros}
-# Who has a final grade of 0? Compare them with everyone else (before filtering).
-d3 %>%
-  mutate(math_zero = G3.x == 0) %>%
-  group_by(math_zero) %>%
-  summarise(n = n(),
-            mean_G1 = mean(G1.x), mean_G2 = mean(G2.x),
-            mean_absences = mean(absences.x),
-            share_zero_absences = mean(absences.x == 0))
+Students with a final grade of zero are excluded from the cleaned datasets. The reason for these zero grades is not confirmed, so their exclusion may introduce selection bias.
 
-table(Math_zero = d3$G3.x == 0, Portuguese_zero = d3$G3.y == 0)
+The matched dataset, d32, allows us to compare performance across subjects for the same students.
+
+## 3.4 Check for outliers
+
+```{r outlier-summary}
+summary(math_clean$absences)
+summary(por_clean$absences)
+
+length(boxplot.stats(math_clean$absences)$out)
+length(boxplot.stats(por_clean$absences)$out)
 ```
 
-Interpretation guide: if the zero students had real G1 grades but recorded 0 absences,
-they most likely left the course or missed the final exam. A real score of 0 is unlikely,
-so removing them is justified.
+We examine unusually high absence values but retain them because they may represent actual student behavior.
 
-```{r eda-absences}
-par(mfrow = c(1, 2))
-boxplot(d32$absences.x, main = "Absences (math file)")
-boxplot(d32$absences.y, main = "Absences (Portuguese file)")
-par(mfrow = c(1, 1))
+## 3.5 Selected explanatory variables
+
+```{r classify-variables}
+sit_vars <- c(
+  "sex",
+  "Medu",
+  "Fedu",
+  "traveltime",
+  "internet",
+  "health"
+)
+
+con_vars <- c(
+  "studytime",
+  "failures",
+  "higher",
+  "romantic",
+  "Dalc",
+  "Walc"
+)
+
+variable_groups <- tibble(
+  Situational = c(
+    "Sex",
+    "Mother's education",
+    "Father's education",
+    "Travel time",
+    "Internet access",
+    "Health"
+  ),
+  Controllable = c(
+    "Study time",
+    "Past failures",
+    "Higher education aspirations",
+    "Romantic relationship",
+    "Weekday alcohol consumption",
+    "Weekend alcohol consumption"
+  )
+)
+
+kable(variable_groups)
 ```
 
-## 3.2 Data quality: did students answer the two questionnaires the same way?
+Situational factors describe students' circumstances and backgrounds, while controllable factors describe choices, habits, and behaviors.
 
-```{r eda-consistency}
-shared <- c("traveltime", "studytime", "failures", "famsup", "higher",
-            "romantic", "Dalc", "Walc", "health")
-sapply(shared, function(v) mean(d32[[paste0(v, ".x")]] == d32[[paste0(v, ".y")]]))
+Some variables may reflect both categories. Our classification is a working definition for this analysis.
+
+## 3.6 Create a long-format dataset
+
+```{r long-data}
+d_long <- d32 %>%
+  mutate(student_id = row_number()) %>%
+  rename(
+    grade.Math = Math,
+    grade.Portuguese = Portuguese
+  ) %>%
+  rename_with(
+    ~ sub("\\.x$", ".Math", .x),
+    ends_with(".x")
+  ) %>%
+  rename_with(
+    ~ sub("\\.y$", ".Portuguese", .x),
+    ends_with(".y")
+  ) %>%
+  pivot_longer(
+    cols = matches("\\.(Math|Portuguese)$"),
+    names_to = c(".value", "Subject"),
+    names_pattern = "(.*)\\.(Math|Portuguese)$"
+  ) %>%
+  mutate(
+    Subject = factor(
+      Subject,
+      levels = c("Math", "Portuguese")
+    )
+  )
+
+dim(d_long)
 ```
 
-Most variables agree for about 98-99% of students. `failures` agrees less often, which
-fits with it counting failures per subject.
+Each matched student appears twice in the long-format dataset, once for Math and once for Portuguese.
 
-## 3.3 Summaries
+# 4. Exploratory Data Analysis
 
-```{r eda-summary}
-d32 %>%
-  pivot_longer(c(Math, Portuguese), names_to = "subject", values_to = "G3") %>%
-  group_by(subject) %>%
-  summarise(n = n(), mean = mean(G3), sd = sd(G3), median = median(G3),
-            pass_rate = mean(G3 >= 10))
+## 4.1 Summary statistics
+
+```{r summary-statistics}
+d_long %>%
+  group_by(Subject) %>%
+  summarise(
+    n = n(),
+    mean = mean(grade),
+    sd = sd(grade),
+    median = median(grade),
+    min = min(grade),
+    max = max(grade),
+    pass_rate = mean(grade >= 10),
+    .groups = "drop"
+  ) %>%
+  kable(digits = 2)
 ```
 
-```{r eda-group-sizes}
-table(d32$traveltime.x)
-table(d32$studytime.x)
-table(d32$failures.x)
-table(d32$higher.x)
-table(d32$school)
-```
+## 4.2 Relationship between Math and Portuguese
 
-## 3.4 Visualizations
+We examine whether students who perform well in Math also tend to perform well in Portuguese.
 
-**Same students, two subjects**
+Because the grades belong to the same matched students, we use a paired t-test to compare the mean final grades.
 
 ```{r eda-math-vs-por}
 cor(d32$Math, d32$Portuguese)
-t.test(d32$Portuguese, d32$Math, paired = TRUE)   # paired: same students
+
+t.test(
+  d32$Portuguese,
+  d32$Math,
+  paired = TRUE
+)
 
 ggplot(d32, aes(Math, Portuguese)) +
-  geom_jitter(width = 0.25, height = 0.25, alpha = 0.5) +
-  geom_abline(linetype = "dashed", color = "grey50") +
-  geom_smooth(method = "lm", se = FALSE) +
-  labs(title = "Final grade: Math vs Portuguese (same students)",
-       subtitle = "Dashed line = equal grades", x = "Math G3", y = "Portuguese G3") +
-  theme_minimal()
+  geom_jitter(
+    width = 0.25,
+    height = 0.25,
+    alpha = 0.5,
+    color = "#359F9B"
+  ) +
+  geom_abline(
+    slope = 1,
+    intercept = 0,
+    linetype = "dashed",
+    color = "grey50"
+  ) +
+  geom_smooth(
+    method = "lm",
+    se = FALSE,
+    color = "#EF7900"
+  ) +
+  labs(
+    title = "Final Grade: Math vs Portuguese",
+    subtitle = "Dashed line = equal grades",
+    x = "Math G3",
+    y = "Portuguese G3"
+  )
 ```
+
+## 4.3 Distribution of final grades
 
 ```{r eda-distributions}
-d32 %>%
-  pivot_longer(c(Math, Portuguese), names_to = "subject", values_to = "G3") %>%
-  ggplot(aes(G3, fill = subject)) +
-  geom_histogram(binwidth = 1, color = "white") +
-  facet_wrap(~ subject) +
-  labs(title = "Distribution of final grades", x = "G3 (0-20)", y = "Students") +
-  theme_minimal() + theme(legend.position = "none")
-```
-
-**Correlation between predictors **
-
-```{r eda-corr}
-pred <- d32 %>%
-  transmute(Medu, Fedu,
-            traveltime = traveltime.x, health = health.x,
-            famsup = as.integer(famsup.x == "yes"),
-            internet = as.integer(internet == "yes"),
-            studytime = studytime.x, failures = failures.x,
-            higher = as.integer(higher.x == "yes"),
-            romantic = as.integer(romantic.x == "yes"),
-            Dalc = Dalc.x, Walc = Walc.x,
-            Math, Portuguese)
-
-cor_long <- cor(pred) %>% as.data.frame() %>%
-  rownames_to_column("var1") %>%
-  pivot_longer(-var1, names_to = "var2", values_to = "r")
-
-ggplot(cor_long, aes(var1, var2, fill = r)) +
-  geom_tile() +
-  geom_text(aes(label = sprintf("%.2f", r)), size = 2.6) +
-  scale_fill_gradient2(low = "#B2182B", mid = "white", high = "#2166AC", limits = c(-1, 1)) +
-  labs(title = "Correlations among predictors and final grades", x = NULL, y = NULL) +
-  theme_minimal() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
-```
-
-Watch for Medu-Fedu and Dalc-Walc (both about 0.6). Correlated pairs split their effect,
-so one partner can look insignificant even when the pair matters.
-
-# 2. What students bring with them: situational factors
-
-First, an overview of every situational factor, then a closer look at the combined
-picture.
-
-```{r story-2, fig.height=7}
-situational <- c("sex", "address", "famsize", "Pstatus", "Medu", "Fedu",
-                 "Mjob", "Fjob", "guardian", "internet", "traveltime", "health")
-
-d_long %>%
-  select(Subject, grade, all_of(situational)) %>%
-  mutate(across(all_of(situational), as.character)) %>%
-  pivot_longer(all_of(situational), names_to = "Factor", values_to = "Category") %>%
-  group_by(Subject, Factor, Category) %>%
-  summarise(mean_grade = mean(grade), n = n(), .groups = "drop") %>%
-  ggplot(aes(Category, mean_grade, fill = Subject)) +
-  geom_col(position = "dodge") +
-  facet_wrap(~ Factor, scales = "free_x", ncol = 4) +
+ggplot(d_long, aes(grade, fill = Subject)) +
+  geom_histogram(
+    binwidth = 1,
+    color = "white"
+  ) +
+  facet_wrap(~Subject) +
   scale_fill_manual(values = subject_colors) +
-  coord_cartesian(ylim = c(8, 15)) +
-  labs(title = "Situational factors: mean final grade by category",
-       subtitle = "Y-axis starts at 8 to make differences visible",
-       x = NULL, y = "Mean final grade", fill = NULL) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom")
+  labs(
+    title = "Distribution of Final Grades",
+    x = "Final Grade (0-20)",
+    y = "Number of Students"
+  ) +
+  theme(legend.position = "none")
 ```
-```{r story-2b}
-# One factor alone does little, but what happens when disadvantages stack up?
-d_long %>%
-  group_by(Subject, disadvantage_grp) %>%
-  summarise(n = n(), mean_grade = mean(grade), se = sd(grade) / sqrt(n()),
-            .groups = "drop") %>%
-  ggplot(aes(disadvantage_grp, mean_grade, color = Subject, group = Subject)) +
-  geom_line(linewidth = 1) + geom_point(size = 2.5) +
-  geom_errorbar(aes(ymin = mean_grade - 2 * se, ymax = mean_grade + 2 * se),
-                width = 0.1) +
+
+
+# 5. Situational Factors
+
+We explore how demographic, educational, and environmental circumstances are associated with final grades.
+
+## 5.1 Selected situational factors
+
+```{r situational-overview, fig.width=11, fig.height=6}
+# Function to summarize grades by factor
+
+summarize_factors <- function(vars) {
+
+  d_long %>%
+    select(
+      Subject,
+      grade,
+      all_of(vars)
+    ) %>%
+    mutate(
+      across(all_of(vars), as.character)
+    ) %>%
+    pivot_longer(
+      all_of(vars),
+      names_to = "Factor",
+      values_to = "Category"
+    ) %>%
+    drop_na(grade, Category) %>%
+    group_by(Subject, Factor, Category) %>%
+    summarise(
+      n = n(),
+      Mean = mean(grade),
+      SE = sd(grade) / sqrt(n),
+      CI = qt(0.975, pmax(n - 1, 1)) * SE,
+      .groups = "drop"
+    ) %>%
+    mutate(
+      Factor = factor(Factor, levels = vars)
+    )
+}
+
+sit_summary <- summarize_factors(sit_vars)
+
+# Visualization
+
+ggplot(
+  sit_summary,
+  aes(Mean, Category, color = Subject)
+) +
+  geom_pointrange(
+    aes(
+      xmin = Mean - CI,
+      xmax = Mean + CI
+    ),
+    orientation = "y",
+    position = position_dodge(width = 0.5)
+  ) +
+  facet_wrap(
+    ~Factor,
+    scales = "free_y",
+    ncol = 3,
+    labeller = as_labeller(c(
+      sex = "Sex",
+      Medu = "Mother's Education",
+      Fedu = "Father's Education",
+      traveltime = "Travel Time",
+      internet = "Internet Access",
+      health = "Health"
+    ))
+  ) +
   scale_color_manual(values = subject_colors) +
-  labs(title = "Grades fall as disadvantages add up",
-       subtitle = "Rural, long commute, no internet, parents apart, low parental education",
-       x = "Number of disadvantages", y = "Mean final grade", color = NULL) +
-  theme(legend.position = "bottom")
-
-table(d32$disadvantage_grp)
+  coord_cartesian(xlim = c(0, 20)) +
+  labs(
+    title = "Situational Factors and Final Grades",
+    subtitle = "Mean grades with 95% confidence intervals",
+    x = "Mean Final Grade",
+    y = NULL,
+    color = NULL
+  )
 ```
 
-MS students are more often rural and have longer commutes. Part of any travel-time
-"effect" may therefore be a school effect.
+## 5.2 Summary of situational factors
 
-**Final grade by each feature in the models**
-
-Each pair of boxplots shows one feature, with Math on the left and Portuguese on the right.
-
-```{r box-helper}
-# Uses the .x (Math file) / .y (Portuguese file) version of a variable when the merge
-# created one; otherwise uses the shared variable.
-box_both <- function(var, label) {
-  math_var <- if (paste0(var, ".x") %in% names(d32)) paste0(var, ".x") else var
-  por_var  <- if (paste0(var, ".y") %in% names(d32)) paste0(var, ".y") else var
-  par(mfrow = c(1, 2))
-  boxplot(d32$Math ~ d32[[math_var]], main = paste("Math: G3 by", var),
-          xlab = label, ylab = "Final grade (G3)")
-  boxplot(d32$Portuguese ~ d32[[por_var]], main = paste("Portuguese: G3 by", var),
-          xlab = label, ylab = "Final grade (G3)")
-  par(mfrow = c(1, 1))
-}
+```{r situational-summary}
+sit_summary %>%
+  select(
+    Factor,
+    Category,
+    Subject,
+    n,
+    Mean,
+    SE
+  ) %>%
+  kable(digits = 2)
 ```
 
-*Situational factors*
+# 6. Controllable Factors
 
-```{r box-situational}
-box_both("Medu", "Mother's education (0 = none, 4 = higher)")
-box_both("Fedu", "Father's education (0 = none, 4 = higher)")
-box_both("traveltime", "Travel time (1 = <15 min, 4 = >60 min)")
-box_both("famsup", "Family educational support")
-box_both("internet", "Internet access at home")
-box_both("health", "Health (1 = very bad, 5 = very good)")
+We examine how academic behavior, educational aspirations, and lifestyle choices are associated with final grades.
+
+## 6.1 Selected controllable factors
+
+```{r controllable-overview, fig.width=11, fig.height=6}
+ con_summary <- summarize_factors(con_vars)
+
+ggplot(
+  con_summary,
+  aes(Mean, Category, color = Subject)
+) +
+  geom_pointrange(
+    aes(
+      xmin = Mean - CI,
+      xmax = Mean + CI
+    ),
+    orientation = "y",
+    position = position_dodge(width = 0.5)
+  ) +
+  facet_wrap(
+    ~Factor,
+    scales = "free_y",
+    ncol = 3,
+    labeller = as_labeller(c(
+      studytime = "Study Time (1 = <2 hrs, 4 = >10 hrs)",
+      failures = "Past Failures",
+      higher = "Higher Education",
+      romantic = "Romantic Relationship",
+      Dalc = "Weekday Alcohol Use (1-5)",
+      Walc = "Weekend Alcohol Use (1-5)"
+    ))
+  ) +
+  scale_color_manual(values = subject_colors) +
+  coord_cartesian(xlim = c(0, 20)) +
+  labs(
+    title = "Controllable Factors and Final Grades",
+    subtitle = "Mean grades with 95% confidence intervals",
+    x = "Mean Final Grade",
+    y = NULL,
+    color = NULL
+  )
 ```
 
-*Controllable factors*
+The confidence intervals describe uncertainty in individual group means, rather than paired differences between subjects.
 
-```{r box-controllable}
-box_both("studytime", "Weekly study time (1 = <2 hrs, 4 = >10 hrs)")
-box_both("failures", "Number of past class failures")
-box_both("higher", "Wants higher education")
-box_both("romantic", "In a romantic relationship")
-box_both("Dalc", "Weekday alcohol (1 = very low, 5 = very high)")
-box_both("Walc", "Weekend alcohol (1 = very low, 5 = very high)")
+Past failures may reflect both student choices and circumstances. We include them in the controllable category while recognizing this limitation.
+
+## 6.2 Summary of controllable factors
+
+```{r controllable-summary}
+con_summary %>%
+  select(
+    Factor,
+    Category,
+    Subject,
+    n,
+    Mean,
+    SE
+  ) %>%
+  kable(digits = 2)
 ```
 
-```{r failures-cor}
-cor(d32$failures.x, d32$Math); cor(d32$failures.y, d32$Portuguese)
+# 7. Correlation between selected predictors
+
+Situational and controllable factors may not be independent. Students' circumstances may be associated with their academic behaviors and educational aspirations.
+
+
+```{r eda-corr, fig.width=10, fig.height=8}
+pred <- d32 %>%
+  transmute(
+    sex = as.integer(sex == "F"),
+    Medu,
+    Fedu,
+    traveltime = traveltime.x,
+    internet = as.integer(internet == "yes"),
+    health = health.x,
+    studytime = studytime.x,
+    failures = failures.x,
+    higher = as.integer(higher.x == "yes"),
+    romantic = as.integer(romantic.x == "yes"),
+    Dalc = Dalc.x,
+    Walc = Walc.x,
+    Math,
+    Portuguese
+  )
+
+cor_long <- cor(
+  pred,
+  use = "complete.obs"
+) %>%
+  as.data.frame() %>%
+  rownames_to_column("var1") %>%
+  pivot_longer(
+    -var1,
+    names_to = "var2",
+    values_to = "r"
+  ) %>%
+  mutate(
+    var1 = factor(
+      var1,
+      levels = names(pred)
+    ),
+    var2 = factor(
+      var2,
+      levels = rev(names(pred))
+    )
+  )
+
+ggplot(
+  cor_long,
+  aes(var1, var2, fill = r)
+) +
+  geom_tile(color = "white") +
+  geom_text(
+    aes(label = sprintf("%.2f", r)),
+    size = 2.8
+  ) +
+  scale_fill_gradient2(
+    low = "#EF7900",
+    mid = "white",
+    high = "#359F9B",
+    limits = c(-1, 1)
+  ) +
+  labs(
+    title = "Correlations Among Selected Predictors",
+    subtitle = "Math questionnaire predictors and both final grades",
+    x = NULL,
+    y = NULL,
+    fill = "Correlation"
+  ) +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    )
+  )
 ```
 
-`failures` measures past achievement, so it sits very close to the outcome itself. Keep it
-in mind when comparing the situational and controllable groups.
+# 8. Multiple Regression
 
-# 4. Model
+## 8.1 Variables
 
-## 4.1 Significance of each feature on its own
+- **Response:** final grade, `Math` or `Portuguese` (0 to 20).
+- **Situational predictors:** `sex`, `Medu`, `Fedu`, `traveltime`, `internet`, `health`
+- **Controllable predictors:** `studytime`, `failures`, `higher`, `romantic`, `Dalc`, `Walc`
 
-For each feature we fit a simple regression of final grade on that one feature, separately
-for each subject, and record the overall F-test p-value. We use the F-test instead of a
-single coefficient's t-test because some features (such as Mjob, with five job types) have
-more than one coefficient. The F-test asks whether the feature as a whole is related to
-final grade.
 
-```{r screen-setup}
-sit_vars <- c("sex", "age", "address", "famsize", "Pstatus", "Medu", "Fedu", "Mjob",
-              "Fjob", "guardian", "traveltime", "schoolsup", "famsup", "nursery",
-              "internet", "famrel", "health")
-con_vars <- c("reason", "studytime", "failures", "paid", "activities", "higher",
-              "romantic", "freetime", "goout", "Dalc", "Walc", "absences")
+The yes/no variables are categorical, so we convert them to factors. The first level is
+the baseline (reference category).
 
-# Column name to use for each subject: the .x (Math file) or .y (Portuguese file)
-# copy if the merge created one, otherwise the shared column
-col_for <- function(var, subject) {
-  suf <- if (subject == "Math") ".x" else ".y"
-  if (paste0(var, suf) %in% names(d32)) paste0(var, suf) else var
-}
-
-screen_one <- function(var, subject) {
-  y <- d32[[subject]]
-  x <- d32[[col_for(var, subject)]]
-  if (is.character(x)) x <- factor(x)
-  s <- summary(lm(y ~ x))
-  f <- unname(s$fstatistic)
-  data.frame(variable = var, subject = subject,
-             df = f[2], F = f[1],
-             p_value = pf(f[1], f[2], f[3], lower.tail = FALSE),
-             R2 = s$r.squared)
-}
+```{r factors}
+d32 <- d32 %>%
+  mutate(
+    sex = factor(sex, levels = c("F", "M")),
+    internet = factor(internet, levels = c("no", "yes")),
+    higher.x = factor(higher.x, levels = c("no", "yes")),
+    higher.y = factor(higher.y, levels = c("no", "yes")),
+    romantic.x = factor(romantic.x, levels = c("no", "yes")),
+    romantic.y = factor(romantic.y, levels = c("no", "yes"))
+  )
 ```
 
-```{r screen-run}
-screen <- expand_grid(subject = c("Math", "Portuguese"),
-                      variable = c(sit_vars, con_vars)) %>%
-  mutate(group = ifelse(variable %in% sit_vars, "Situational", "Controllable"))
+Baselines: female, no internet, does not want higher education, not in a relationship.
 
-screen <- screen %>%
-  left_join(bind_rows(map2(screen$variable, screen$subject, screen_one)),
-            by = c("variable", "subject")) %>%
-  mutate(significant = p_value < 0.05) %>%
-  arrange(subject, group, p_value)
+## 8.2 Multiple regression model
 
-knitr::kable(screen, digits = c(0, 0, 0, 0, 2, 5, 3, 0),
-             caption = "Each feature on its own, by subject")
+$$
+Y_i = \beta_0 + \beta_1 X_{i1} + \beta_2 X_{i2} + \cdots + \beta_{12} X_{i,12} + \varepsilon_i,
+\qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
+$$
+
+For our data:
+
+$$
+\begin{aligned}
+\text{Grade}_i = \beta_0 &+ \beta_1 \text{sex}_i + \beta_2 \text{Medu}_i + \beta_3 \text{Fedu}_i
++ \beta_4 \text{traveltime}_i + \beta_5 \text{internet}_i + \beta_6 \text{health}_i \\
+&+ \beta_7 \text{studytime}_i + \beta_8 \text{failures}_i + \beta_9 \text{higher}_i
++ \beta_{10} \text{romantic}_i + \beta_{11} \text{Dalc}_i + \beta_{12} \text{Walc}_i
++ \varepsilon_i
+\end{aligned}
+$$
+
+- $\beta_0$: mean grade when all predictors are 0 (not realistic, but needed for the
+  model).
+- $\beta_k$: change in mean grade for a one-unit increase in $X_k$, **holding the
+  other variables fixed**.
+- For a yes/no variable, $\beta_k$ is the difference in mean grade between "yes" and
+  the baseline, holding the others fixed. For example, $\beta_1$ is the difference
+  between boys and girls with the same background and habits.
+- $\varepsilon_i$: the part of the grade not explained by the predictors.
+
+## 8.3 Fit the full models
+
+**Math**
+
+```{r math-full}
+math_full <- lm(Math ~ sex + Medu + Fedu + traveltime.x + internet + health.x +
+                  studytime.x + failures.x + higher.x + romantic.x + Dalc.x + Walc.x,
+                data = d32)
+summary(math_full)
 ```
 
-```{r screen-plot, fig.height=7}
-ggplot(screen, aes(x = -log10(p_value),
-                   y = reorder(variable, -log10(p_value)), fill = group)) +
-  geom_col() +
-  geom_vline(xintercept = -log10(0.05), linetype = "dashed") +
-  facet_wrap(~ subject) +
-  scale_fill_manual(values = c(Situational = "#E69F00", Controllable = "#0072B2")) +
-  labs(title = "How strongly each feature is related to final grade on its own",
-       subtitle = "Dashed line = p = 0.05; bars to the right of it are significant",
-       x = "-log10(p-value)", y = NULL, fill = NULL) +
-  theme_minimal() + theme(legend.position = "bottom")
+**Portuguese**
+
+```{r por-full}
+por_full <- lm(Portuguese ~ sex + Medu + Fedu + traveltime.y + internet + health.y +
+                 studytime.y + failures.y + higher.y + romantic.y + Dalc.y + Walc.y,
+               data = d32)
+summary(por_full)
 ```
 
-## 4.2 Top 5 features in each group
+How to read the output:
 
-```{r top5}
-top5 <- screen %>%
-  group_by(subject, group) %>%
-  slice_min(p_value, n = 5) %>%
-  ungroup()
+- Each row tests $H_0: \beta_k = 0$ vs $H_a: \beta_k \neq 0$, holding the other
+  variables fixed.
+- The **F-statistic** at the bottom tests $H_0: \beta_1 = \cdots = \beta_{12} = 0$ vs
+  $H_a$: at least one $\beta_k \neq 0$.
+- **Adjusted R²** is the share of variation in grades explained by the model, adjusted
+  for the number of variables.
 
-knitr::kable(top5 %>% select(subject, group, variable, df, p_value, R2),
-             digits = c(0, 0, 0, 0, 6, 3),
-             caption = "Five most significant features per group and subject")
+## 8.4 Interpretation
 
-pick <- function(subject, grp) {
-  top5 %>% filter(subject == !!subject, group == grp) %>% pull(variable)
-}
-```
+**Math** (adjusted R² = 0.142, overall F-test p < 0.001)
 
-## 4.3 Comparing the two groups
+- **Past failures** ($\hat\beta = -1.06$, p < 0.001): each additional past failure is
+  linked to a final grade about 1.1 points lower, holding the other variables fixed.
+- **Sex** ($\hat\beta = 1.40$, p < 0.001): boys score about 1.4 points higher than
+  girls with the same background and habits.
+- **Weekend alcohol** ($\hat\beta = -0.39$, p = 0.026): each step up the 1-5 scale is
+  linked to a grade about 0.4 points lower.
+- All other variables are not significant at the 0.05 level.
 
-For each subject we fit three multiple regressions: situational top 5 only, controllable
-top 5 only, and both together. Because a feature with several categories (such as Mjob)
-adds more than one coefficient, the two groups can end up with different numbers of
-coefficients. We therefore compare **adjusted R²**, which penalizes extra coefficients.
-Partial F-tests then ask whether each group still improves the model once the other group
-is already in it.
+**Portuguese** (adjusted R² = 0.214, overall F-test p < 0.001)
+
+- **Wants higher education** ($\hat\beta = 2.69$, p < 0.001): students who want to go
+  to university score about 2.7 points higher, holding the other variables fixed.
+- **Past failures** ($\hat\beta = -0.76$, p = 0.007): about 0.8 points lower per
+  failure.
+- **Study time** ($\hat\beta = 0.42$, p = 0.009): about 0.4 points higher per study-time
+  level.
+- **Weekday alcohol** ($\hat\beta = -0.42$, p = 0.027): about 0.4 points lower per step.
+- **Mother's education** ($\hat\beta = 0.31$, p = 0.046): about 0.3 points higher per
+  education level.
+- **Health** ($\hat\beta = -0.20$, p = 0.029): slightly lower grades for students
+  reporting better health. This is a small and surprising effect, so we do not read
+  much into it.
+- All other variables are not significant at the 0.05 level.
+
+## 8.5 Situational vs controllable factors
+
+To answer the research question, we fit each group on its own and compare.
 
 ```{r group-models}
-fit_group <- function(vars, subject) {
-  lm(reformulate(sapply(vars, col_for, subject = subject), response = subject),
-     data = d32)
-}
+math_sit <- lm(Math ~ sex + Medu + Fedu + traveltime.x + internet + health.x,
+               data = d32)
+math_con <- lm(Math ~ studytime.x + failures.x + higher.x + romantic.x + Dalc.x + Walc.x,
+               data = d32)
 
-compare_top5 <- function(subject) {
-  m_sit  <- fit_group(pick(subject, "Situational"), subject)
-  m_con  <- fit_group(pick(subject, "Controllable"), subject)
-  m_full <- fit_group(c(pick(subject, "Situational"), pick(subject, "Controllable")), subject)
+por_sit <- lm(Portuguese ~ sex + Medu + Fedu + traveltime.y + internet + health.y,
+              data = d32)
+por_con <- lm(Portuguese ~ studytime.y + failures.y + higher.y + romantic.y + Dalc.y + Walc.y,
+              data = d32)
 
-  fits <- list("Situational top 5" = m_sit, "Controllable top 5" = m_con, "Both" = m_full)
-  print(knitr::kable(data.frame(
-    model = names(fits),
-    coefficients = sapply(fits, function(m) length(coef(m)) - 1),
-    R2 = sapply(fits, function(m) summary(m)$r.squared),
-    adj_R2 = sapply(fits, function(m) summary(m)$adj.r.squared)),
-    digits = 3, row.names = FALSE, caption = subject))
+adj_r2 <- tibble(
+  Subject = rep(c("Math", "Portuguese"), each = 3),
+  Model = rep(c("Situational only", "Controllable only", "Full model"), 2),
+  Adj_R2 = c(summary(math_sit)$adj.r.squared, summary(math_con)$adj.r.squared,
+             summary(math_full)$adj.r.squared, summary(por_sit)$adj.r.squared,
+             summary(por_con)$adj.r.squared, summary(por_full)$adj.r.squared)
+) %>%
+  mutate(Model = factor(Model, levels = c("Situational only", "Controllable only",
+                                          "Full model")))
 
-  cat("\nDoes CONTROLLABLE add to situational?\n"); print(anova(m_sit, m_full))
-  cat("\nDoes SITUATIONAL add to controllable?\n"); print(anova(m_con, m_full))
-  invisible(fits)
-}
+kable(adj_r2, digits = 3)
 
-fits_math <- compare_top5("Math")
-fits_por  <- compare_top5("Portuguese")
+ggplot(adj_r2, aes(Subject, Adj_R2, fill = Model)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_text(aes(label = sprintf("%.3f", Adj_R2)),
+            position = position_dodge(width = 0.8), vjust = -0.4, size = 3.5) +
+  scale_fill_manual(values = c(group_colors[["Situational"]],
+                               group_colors[["Controllable"]], "grey60")) +
+  labs(title = "Variation in final grade explained by each group of factors",
+       x = NULL, y = "Adjusted R²", fill = NULL)
 ```
 
-```{r full-summaries}
-summary(fits_math$Both)
-summary(fits_por$Both)
+**Partial F-tests.** `anova(smaller, full)` tests whether the variables in the full
+model but not in the smaller model add anything.
+
+**Test 1: Do controllable factors add to situational factors?**
+
+- $H_0: \beta_{studytime} = \beta_{failures} = \beta_{higher} = \beta_{romantic} = \beta_{Dalc} = \beta_{Walc} = 0$
+- $H_a$: at least one of these coefficients is not 0.
+
+**Test 2: Do situational factors add to controllable factors?**
+
+- $H_0: \beta_{sex} = \beta_{Medu} = \beta_{Fedu} = \beta_{traveltime} = \beta_{internet} = \beta_{health} = 0$
+- $H_a$: at least one of these coefficients is not 0.
+
+```{r partial-f}
+anova(math_sit, math_full)   # Test 1, Math
+anova(math_con, math_full)   # Test 2, Math
+
+anova(por_sit, por_full)     # Test 1, Portuguese
+anova(por_con, por_full)     # Test 2, Portuguese
 ```
 
-**Note on selecting features.** We chose the top 5 features using the same data we then
-test them on. That makes the p-values in 4.3 somewhat optimistic. Both groups go through
-the same selection, so the comparison between groups stays fair, but we mention this as a
-limitation.
+| Subject | Test | F | df | p-value | Decision at $\alpha = 0.05$ |
+|---|---|---|---|---|---|
+| Math | Controllable added to situational | 6.39 | 6, 327 | < 0.001 | Reject $H_0$ |
+| Math | Situational added to controllable | 4.36 | 6, 327 | < 0.001 | Reject $H_0$ |
+| Portuguese | Controllable added to situational | 10.04 | 6, 327 | < 0.001 | Reject $H_0$ |
+| Portuguese | Situational added to controllable | 2.34 | 6, 327 | 0.031 | Reject $H_0$ |
+
+**Interpretation?** 
+
+## 8.6 Full model coefficients
+
+```{r coefficients}
+coef_table <- bind_rows(
+  tibble(Subject = "Math", term = names(coef(math_full)),
+         estimate = coef(math_full),
+         p_value = summary(math_full)$coefficients[, 4],
+         lower = confint(math_full)[, 1], upper = confint(math_full)[, 2]),
+  tibble(Subject = "Portuguese", term = names(coef(por_full)),
+         estimate = coef(por_full),
+         p_value = summary(por_full)$coefficients[, 4],
+         lower = confint(por_full)[, 1], upper = confint(por_full)[, 2])
+) %>%
+  filter(term != "(Intercept)") %>%
+  mutate(
+    # Match each coefficient back to its variable and group
+    variable = map_chr(term, function(t) {
+      c(sit_vars, con_vars)[startsWith(t, c(sit_vars, con_vars))][1]
+    }),
+    group = ifelse(variable %in% sit_vars, "Situational", "Controllable")
+  )
+
+coef_table %>%
+  select(Subject, group, variable, estimate, p_value, lower, upper) %>%
+  kable(digits = 3, caption = "Full model coefficients with 95% confidence intervals")
+
+ggplot(coef_table, aes(estimate, reorder(variable, estimate), color = group)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey60") +
+  geom_pointrange(aes(xmin = lower, xmax = upper)) +
+  facet_wrap(~ Subject) +
+  scale_color_manual(values = group_colors) +
+  labs(title = "Estimated effect on final grade (full model, 95% CI)",
+       subtitle = "Intervals that cross the dashed line are not significant",
+       x = "Change in final grade per one-unit increase (or yes vs no)",
+       y = NULL, color = NULL)
+```
+
+
+
+
+
+
+
+**Summary.** 
+
+# 9. Checking Assumptions
+
+1. **Linearity:** the mean grade is a linear function of the predictors,
+   $E(Y \mid X_1, \ldots, X_p) = \beta_0 + \beta_1 X_1 + \cdots + \beta_p X_p$.
+2. **Independence:** observations are independent.
+3. **Normality:** errors are normal.
+4. **Constant variance:** the spread of errors is the same for all $x$.
+5. **No extreme multicollinearity:** predictors are not exact or nearly exact linear
+   combinations of each other.
+
+Assumptions 2 and 3 together mean $\varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)$.
+
+## 9.1 Residual plots
+
+```{r diagnostics-math, fig.width=9, fig.height=7}
+par(mfrow = c(2, 2))
+plot(math_full)
+par(mfrow = c(1, 1))
+```
+
+```{r diagnostics-por, fig.width=9, fig.height=7}
+par(mfrow = c(2, 2))
+plot(por_full)
+par(mfrow = c(1, 1))
+```
+
+
+
+
+
+# 10. Conclusion
+
+
+
+# 11.  Limitations:
+
+-

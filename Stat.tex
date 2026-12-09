@@ -6,7 +6,7 @@
 \usepackage{xcolor}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
-\setcounter{secnumdepth}{5}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
 \usepackage{iftex}
 \ifPDFTeX
   \usepackage[T1]{fontenc}
@@ -77,6 +77,17 @@
 \newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.00,0.00}{#1}}
 \newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
 \newcommand{\WarningTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
 \usepackage{graphicx}
 \makeatletter
 \newsavebox\pandoc@box
@@ -103,11 +114,11 @@
 \@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
 \makeatother
 \hypersetup{
-  pdftitle={Exploratory Data Analysis: Student Performance},
+  pdftitle={Analysis of Factors Affecting Student Performance in Portugal},
   hidelinks,
   pdfcreator={LaTeX via pandoc}}
 
-\title{Exploratory Data Analysis: Student Performance}
+\title{Analysis of Factors Affecting Student Performance in Portugal}
 \author{}
 \date{\vspace{-2.5em}Last updated on 2026-12-08}
 
@@ -118,17 +129,96 @@
 \setcounter{tocdepth}{2}
 \tableofcontents
 }
-\section{Preprocess the Data / Missing Values /
-Outliers}\label{preprocess-the-data-missing-values-outliers}
+\section{1. Research Question}\label{research-question}
 
-\begin{itemize}
-\tightlist
-\item
-  Check for missing values and duplicate rows.
-\end{itemize}
+To what extent do situational factors and controllable factors explain
+variation in final grades, and how does their relative importance differ
+between Mathematics and Portuguese?
+
+\textbf{Explanatory variables:} Selected situational and controllable
+factors.
+
+\textbf{Response variables:} Students' final grades in Mathematics and
+Portuguese.
+
+\section{2. Dataset Overview}\label{dataset-overview}
+
+The student performance datasets contain demographic, family, academic,
+and behavioral information about students in Portugal.
+
+Final grades range from 0 to 20. We focus on matched students to compare
+academic performance across the two subjects.
+
+Since the dataset is observational, we examine associations rather than
+causal relationships.
+
+\section{3. Data Preparation}\label{data-preparation}
+
+\subsection{3.1 Load and merge the
+datasets}\label{load-and-merge-the-datasets}
 
 \begin{Shaded}
 \begin{Highlighting}[]
+\NormalTok{math }\OtherTok{\textless{}{-}} \FunctionTok{read.csv}\NormalTok{(}
+  \StringTok{"student/student{-}mat.csv"}\NormalTok{,}
+  \AttributeTok{sep =} \StringTok{";"}
+\NormalTok{)}
+
+\NormalTok{por }\OtherTok{\textless{}{-}} \FunctionTok{read.csv}\NormalTok{(}
+  \StringTok{"student/student{-}por.csv"}\NormalTok{,}
+  \AttributeTok{sep =} \StringTok{";"}
+\NormalTok{)}
+
+\NormalTok{matching\_vars }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}
+  \StringTok{"school"}\NormalTok{, }\StringTok{"sex"}\NormalTok{, }\StringTok{"age"}\NormalTok{, }\StringTok{"address"}\NormalTok{,}
+  \StringTok{"famsize"}\NormalTok{, }\StringTok{"Pstatus"}\NormalTok{, }\StringTok{"Medu"}\NormalTok{, }\StringTok{"Fedu"}\NormalTok{,}
+  \StringTok{"Mjob"}\NormalTok{, }\StringTok{"Fjob"}\NormalTok{, }\StringTok{"reason"}\NormalTok{, }\StringTok{"nursery"}\NormalTok{,}
+  \StringTok{"internet"}
+\NormalTok{)}
+
+\NormalTok{d3 }\OtherTok{\textless{}{-}} \FunctionTok{merge}\NormalTok{(}
+\NormalTok{  math,}
+\NormalTok{  por,}
+  \AttributeTok{by =}\NormalTok{ matching\_vars}
+\NormalTok{)}
+
+\FunctionTok{dim}\NormalTok{(math)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 395  33
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{dim}\NormalTok{(por)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 649  33
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{dim}\NormalTok{(d3)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 382  53
+\end{verbatim}
+
+The datasets are merged using 13 matching variables to identify students
+who appear in both subject datasets.
+
+\subsection{3.2 Missing values and
+duplicates}\label{missing-values-and-duplicates}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Missing values}
 \FunctionTok{sum}\NormalTok{(}\FunctionTok{is.na}\NormalTok{(math))}
 \end{Highlighting}
 \end{Shaded}
@@ -149,6 +239,17 @@ Outliers}\label{preprocess-the-data-missing-values-outliers}
 
 \begin{Shaded}
 \begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(}\FunctionTok{is.na}\NormalTok{(d3))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Duplicate rows}
 \FunctionTok{sum}\NormalTok{(}\FunctionTok{duplicated}\NormalTok{(math))}
 \end{Highlighting}
 \end{Shaded}
@@ -167,15 +268,19 @@ Outliers}\label{preprocess-the-data-missing-values-outliers}
 ## [1] 0
 \end{verbatim}
 
-\begin{itemize}
-\tightlist
-\item
-  Students with a final grade of 0 (likely dropped out or missed the
-  exam).
-\end{itemize}
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{sum}\NormalTok{(}\FunctionTok{duplicated}\NormalTok{(d3))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0
+\end{verbatim}
 
 \begin{Shaded}
 \begin{Highlighting}[]
+\CommentTok{\# Zero final grades}
 \FunctionTok{sum}\NormalTok{(math}\SpecialCharTok{$}\NormalTok{G3 }\SpecialCharTok{==} \DecValTok{0}\NormalTok{)}
 \end{Highlighting}
 \end{Shaded}
@@ -194,852 +299,1601 @@ Outliers}\label{preprocess-the-data-missing-values-outliers}
 ## [1] 15
 \end{verbatim}
 
-\begin{itemize}
-\tightlist
-\item
-  Check absences for outliers.
-\end{itemize}
-
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{boxplot}\NormalTok{(math\_clean}\SpecialCharTok{$}\NormalTok{absences, }\AttributeTok{main =} \StringTok{"Absences (outliers)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/outlier-1.pdf}}
-
-\section{Summarize Data / Variables}\label{summarize-data-variables}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{str}\NormalTok{(math\_clean)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 'data.frame':    357 obs. of  33 variables:
-##  $ school    : chr  "GP" "GP" "GP" "GP" ...
-##  $ sex       : chr  "F" "F" "F" "F" ...
-##  $ age       : int  18 17 15 15 16 16 16 17 15 15 ...
-##  $ address   : chr  "U" "U" "U" "U" ...
-##  $ famsize   : chr  "GT3" "GT3" "LE3" "GT3" ...
-##  $ Pstatus   : chr  "A" "T" "T" "T" ...
-##  $ Medu      : int  4 1 1 4 3 4 2 4 3 3 ...
-##  $ Fedu      : int  4 1 1 2 3 3 2 4 2 4 ...
-##  $ Mjob      : chr  "at_home" "at_home" "at_home" "health" ...
-##  $ Fjob      : chr  "teacher" "other" "other" "services" ...
-##  $ reason    : chr  "course" "course" "other" "home" ...
-##  $ guardian  : chr  "mother" "father" "mother" "mother" ...
-##  $ traveltime: int  2 1 1 1 1 1 1 2 1 1 ...
-##  $ studytime : int  2 2 2 3 2 2 2 2 2 2 ...
-##  $ failures  : int  0 0 3 0 0 0 0 0 0 0 ...
-##  $ schoolsup : chr  "yes" "no" "yes" "no" ...
-##  $ famsup    : chr  "no" "yes" "no" "yes" ...
-##  $ paid      : chr  "no" "no" "yes" "yes" ...
-##  $ activities: chr  "no" "no" "no" "yes" ...
-##  $ nursery   : chr  "yes" "no" "yes" "yes" ...
-##  $ higher    : chr  "yes" "yes" "yes" "yes" ...
-##  $ internet  : chr  "no" "yes" "yes" "yes" ...
-##  $ romantic  : chr  "no" "no" "no" "yes" ...
-##  $ famrel    : int  4 5 4 3 4 5 4 4 4 5 ...
-##  $ freetime  : int  3 3 3 2 3 4 4 1 2 5 ...
-##  $ goout     : int  4 3 2 2 2 2 4 4 2 1 ...
-##  $ Dalc      : int  1 1 2 1 1 1 1 1 1 1 ...
-##  $ Walc      : int  1 1 3 1 2 2 1 1 1 1 ...
-##  $ health    : int  3 3 3 5 5 5 3 1 1 5 ...
-##  $ absences  : int  6 4 10 2 4 10 0 6 0 0 ...
-##  $ G1        : int  5 5 7 15 6 15 12 6 16 14 ...
-##  $ G2        : int  6 5 8 14 10 15 12 5 18 15 ...
-##  $ G3        : int  6 6 10 15 10 15 11 6 19 15 ...
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{summary}\NormalTok{(math\_clean)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-##        school           sex           age             address   
-##  Length   :357   Length   :357   Min.   :15.00   Length   :357  
-##  N.unique :  2   N.unique :  2   1st Qu.:16.00   N.unique :  2  
-##  N.blank  :  0   N.blank  :  0   Median :17.00   N.blank  :  0  
-##  Min.nchar:  2   Min.nchar:  1   Mean   :16.66   Min.nchar:  1  
-##  Max.nchar:  2   Max.nchar:  1   3rd Qu.:18.00   Max.nchar:  1  
-##                                  Max.   :22.00                  
-##       famsize         Pstatus         Medu            Fedu      
-##  Length   :357   Length   :357   Min.   :0.000   Min.   :0.000  
-##  N.unique :  2   N.unique :  2   1st Qu.:2.000   1st Qu.:2.000  
-##  N.blank  :  0   N.blank  :  0   Median :3.000   Median :3.000  
-##  Min.nchar:  3   Min.nchar:  1   Mean   :2.796   Mean   :2.546  
-##  Max.nchar:  3   Max.nchar:  1   3rd Qu.:4.000   3rd Qu.:3.000  
-##                                  Max.   :4.000   Max.   :4.000  
-##         Mjob            Fjob           reason         guardian  
-##  Length   :357   Length   :357   Length   :357   Length   :357  
-##  N.unique :  5   N.unique :  5   N.unique :  4   N.unique :  3  
-##  N.blank  :  0   N.blank  :  0   N.blank  :  0   N.blank  :  0  
-##  Min.nchar:  5   Min.nchar:  5   Min.nchar:  4   Min.nchar:  5  
-##  Max.nchar:  8   Max.nchar:  8   Max.nchar: 10   Max.nchar:  6  
-##                                                                 
-##    traveltime      studytime        failures          schoolsup  
-##  Min.   :1.000   Min.   :1.000   Min.   :0.0000   Length   :357  
-##  1st Qu.:1.000   1st Qu.:1.000   1st Qu.:0.0000   N.unique :  2  
-##  Median :1.000   Median :2.000   Median :0.0000   N.blank  :  0  
-##  Mean   :1.431   Mean   :2.042   Mean   :0.2717   Min.nchar:  2  
-##  3rd Qu.:2.000   3rd Qu.:2.000   3rd Qu.:0.0000   Max.nchar:  3  
-##  Max.   :4.000   Max.   :4.000   Max.   :3.0000                  
-##        famsup           paid         activities       nursery   
-##  Length   :357   Length   :357   Length   :357   Length   :357  
-##  N.unique :  2   N.unique :  2   N.unique :  2   N.unique :  2  
-##  N.blank  :  0   N.blank  :  0   N.blank  :  0   N.blank  :  0  
-##  Min.nchar:  2   Min.nchar:  2   Min.nchar:  2   Min.nchar:  2  
-##  Max.nchar:  3   Max.nchar:  3   Max.nchar:  3   Max.nchar:  3  
-##                                                                 
-##        higher         internet        romantic       famrel     
-##  Length   :357   Length   :357   Length   :357   Min.   :1.000  
-##  N.unique :  2   N.unique :  2   N.unique :  2   1st Qu.:4.000  
-##  N.blank  :  0   N.blank  :  0   N.blank  :  0   Median :4.000  
-##  Min.nchar:  2   Min.nchar:  2   Min.nchar:  2   Mean   :3.955  
-##  Max.nchar:  3   Max.nchar:  3   Max.nchar:  3   3rd Qu.:5.000  
-##                                                  Max.   :5.000  
-##     freetime         goout            Dalc            Walc      
-##  Min.   :1.000   Min.   :1.000   Min.   :1.000   Min.   :1.000  
-##  1st Qu.:3.000   1st Qu.:2.000   1st Qu.:1.000   1st Qu.:1.000  
-##  Median :3.000   Median :3.000   Median :1.000   Median :2.000  
-##  Mean   :3.246   Mean   :3.098   Mean   :1.496   Mean   :2.331  
-##  3rd Qu.:4.000   3rd Qu.:4.000   3rd Qu.:2.000   3rd Qu.:3.000  
-##  Max.   :5.000   Max.   :5.000   Max.   :5.000   Max.   :5.000  
-##      health         absences            G1              G2       
-##  Min.   :1.000   Min.   : 0.000   Min.   : 3.00   Min.   : 5.00  
-##  1st Qu.:3.000   1st Qu.: 2.000   1st Qu.: 9.00   1st Qu.: 9.00  
-##  Median :4.000   Median : 4.000   Median :11.00   Median :11.00  
-##  Mean   :3.549   Mean   : 6.317   Mean   :11.27   Mean   :11.36  
-##  3rd Qu.:5.000   3rd Qu.: 8.000   3rd Qu.:14.00   3rd Qu.:14.00  
-##  Max.   :5.000   Max.   :75.000   Max.   :19.00   Max.   :19.00  
-##        G3       
-##  Min.   : 4.00  
-##  1st Qu.: 9.00  
-##  Median :11.00  
-##  Mean   :11.52  
-##  3rd Qu.:14.00  
-##  Max.   :20.00
-\end{verbatim}
-
-\begin{itemize}
-\tightlist
-\item
-  Final grade (G3) summary.
-\end{itemize}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{math\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3), }\AttributeTok{sd\_G3 =} \FunctionTok{sd}\NormalTok{(G3),}
-                   \AttributeTok{median\_G3 =} \FunctionTok{median}\NormalTok{(G3), }\AttributeTok{pass\_rate =} \FunctionTok{mean}\NormalTok{(G3 }\SpecialCharTok{\textgreater{}=} \DecValTok{10}\NormalTok{))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-##    mean_G3    sd_G3 median_G3 pass_rate
-## 1 11.52381 3.227797        11 0.7422969
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{por\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3), }\AttributeTok{sd\_G3 =} \FunctionTok{sd}\NormalTok{(G3),}
-                        \AttributeTok{median\_G3 =} \FunctionTok{median}\NormalTok{(G3), }\AttributeTok{pass\_rate =} \FunctionTok{mean}\NormalTok{(G3 }\SpecialCharTok{\textgreater{}=} \DecValTok{10}\NormalTok{))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-##   mean_G3    sd_G3 median_G3 pass_rate
-## 1 12.1877 2.691824        12 0.8659306
-\end{verbatim}
-
-\begin{itemize}
-\tightlist
-\item
-  Mean final grade by group.
-\end{itemize}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{math\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(sex) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## # A tibble: 2 x 3
-##   sex       n mean_G3
-##   <chr> <int>   <dbl>
-## 1 F       185    11.2
-## 2 M       172    11.9
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{math\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(studytime) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## # A tibble: 4 x 3
-##   studytime     n mean_G3
-##       <int> <int>   <dbl>
-## 1         1    92    11.5
-## 2         2   182    11.1
-## 3         3    59    12.6
-## 4         4    24    12.7
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{por\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(sex) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## # A tibble: 2 x 3
-##   sex       n mean_G3
-##   <chr> <int>   <dbl>
-## 1 F       376    12.5
-## 2 M       258    11.8
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{por\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(studytime) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## # A tibble: 4 x 3
-##   studytime     n mean_G3
-##       <int> <int>   <dbl>
-## 1         1   204    11.3
-## 2         2   298    12.4
-## 3         3    97    13.2
-## 4         4    35    13.1
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{math\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(traveltime) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## # A tibble: 4 x 3
-##   traveltime     n mean_G3
-##        <int> <int>   <dbl>
-## 1          1   236    11.7
-## 2          2    95    11.2
-## 3          3    19    11.2
-## 4          4     7    10
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{por\_clean }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{group\_by}\NormalTok{(traveltime) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{summarise}\NormalTok{(}\AttributeTok{n =} \FunctionTok{n}\NormalTok{(), }\AttributeTok{mean\_G3 =} \FunctionTok{mean}\NormalTok{(G3))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## # A tibble: 4 x 3
-##   traveltime     n mean_G3
-##        <int> <int>   <dbl>
-## 1          1   361    12.4
-## 2          2   205    12.0
-## 3          3    52    11.6
-## 4          4    16    10.9
-\end{verbatim}
-
-\begin{itemize}
-\tightlist
-\item
-  Counts of categorical variables.
-\end{itemize}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{table}\NormalTok{(math}\SpecialCharTok{$}\NormalTok{school)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 
-##  GP  MS 
-## 349  46
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{table}\NormalTok{(math}\SpecialCharTok{$}\NormalTok{higher)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 
-##  no yes 
-##  20 375
-\end{verbatim}
-
-\section{Visualize Data}\label{visualize-data}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{))}
-\FunctionTok{hist}\NormalTok{(math\_clean}\SpecialCharTok{$}\NormalTok{G3, }\AttributeTok{breaks =} \DecValTok{20}\NormalTok{, }\AttributeTok{main =} \StringTok{"Math: final grade"}\NormalTok{, }\AttributeTok{xlab =} \StringTok{"G3"}\NormalTok{)}
-\FunctionTok{hist}\NormalTok{(por\_clean}\SpecialCharTok{$}\NormalTok{G3, }\AttributeTok{breaks =} \DecValTok{20}\NormalTok{, }\AttributeTok{main =} \StringTok{"Portuguese: final grade"}\NormalTok{, }\AttributeTok{xlab =} \StringTok{"G3"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/hist-1.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{plot\_subject }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(d, name, col) \{}
-\NormalTok{  n }\OtherTok{\textless{}{-}} \FunctionTok{nrow}\NormalTok{(d)}
-  \FunctionTok{hist}\NormalTok{(d}\SpecialCharTok{$}\NormalTok{G3, }\AttributeTok{breaks =} \FunctionTok{seq}\NormalTok{(}\DecValTok{0}\NormalTok{, }\DecValTok{20}\NormalTok{, }\DecValTok{1}\NormalTok{), }\AttributeTok{col =}\NormalTok{ col, }\AttributeTok{border =} \StringTok{"white"}\NormalTok{,}
-       \AttributeTok{main =} \FunctionTok{paste0}\NormalTok{(name, }\StringTok{": Final grade (n = "}\NormalTok{, n, }\StringTok{")"}\NormalTok{),}
-       \AttributeTok{xlab =} \StringTok{"G3 (0–20)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Students"}\NormalTok{)}
-
-\NormalTok{\}}
-
-\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{2}\NormalTok{, }\DecValTok{3}\NormalTok{), }\AttributeTok{mar =} \FunctionTok{c}\NormalTok{(}\FloatTok{4.5}\NormalTok{, }\FloatTok{4.5}\NormalTok{, }\DecValTok{3}\NormalTok{, }\DecValTok{1}\NormalTok{))}
-\FunctionTok{plot\_subject}\NormalTok{(math\_clean, }\StringTok{"Math"}\NormalTok{,       }\StringTok{"steelblue"}\NormalTok{)}
-\FunctionTok{plot\_subject}\NormalTok{(por\_clean,  }\StringTok{"Portuguese"}\NormalTok{, }\StringTok{"darkorange"}\NormalTok{)}
-\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{))}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/test5-1.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{))}
-
-\CommentTok{\#  1 = \textless{}15 min, 2 = 15{-}30 min, 3 = 30{-}60 min, 4 = \textgreater{}60 min}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ traveltime, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by travel time"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Travel time (1 = \textless{}15 min, 4 = \textgreater{}60 min)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ traveltime, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by travel time"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Travel time (1 = \textless{}15 min, 4 = \textgreater{}60 min)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-1.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ sex, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by sex"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Sex"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ sex, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by sex"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Sex"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-2.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# 1 = \textless{}2 hrs, 2 = 2{-}5 hrs, 3 = 5{-}10 hrs, 4 = \textgreater{}10 hrs}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ studytime, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by study time"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Weekly study time (1 = \textless{}2 hrs, 4 = \textgreater{}10 hrs)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ studytime, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by study time"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Weekly study time (1 = \textless{}2 hrs, 4 = \textgreater{}10 hrs)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-3.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ higher, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by higher education"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Plans to pursue higher education"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ higher, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by higher education"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Plans to pursue higher education"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-4.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ failures, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by past failures"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Number of past class failures"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ failures, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by past failures"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Number of past class failures"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-5.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Medu, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by mother\textquotesingle{}s education"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Mother\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Medu, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by mother\textquotesingle{}s education"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Mother\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-6.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# Father\textquotesingle{}s education: 0 = none, 1 = primary (4th grade), 2 = 5th{-}9th, 3 = secondary, 4 = higher}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Fedu, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by father\textquotesingle{}s education"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Father\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ Fedu, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by father\textquotesingle{}s education"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Father\textquotesingle{}s education (0 = none, 4 = higher)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-7.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# Internet access at home}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ internet, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by home internet"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Internet access at home"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ internet, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by home internet"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Internet access at home"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-8.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# Urban vs rural home address (rural students likely have longer commutes)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ address, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by home address"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Address (R = rural, U = urban)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ address, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by home address"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Address (R = rural, U = urban)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-9.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# School attended (the two schools may differ in commute and grading)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ school, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by school"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"School"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ school, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by school"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"School"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-10.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# Extra paid classes in the subject (extra study time outside self{-}study)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ paid, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by paid extra classes"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Paid extra classes"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ paid, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by paid extra classes"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Paid extra classes"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-11.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# 1 = very low, 5 = very high (competes with study time)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ goout, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{main =} \StringTok{"Math: G3 by going out"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Going out with friends (1 = very low, 5 = very high)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\FunctionTok{boxplot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ goout, }\AttributeTok{data =}\NormalTok{ por\_clean, }\AttributeTok{main =} \StringTok{"Portuguese: G3 by going out"}\NormalTok{,}
-        \AttributeTok{xlab =} \StringTok{"Going out with friends (1 = very low, 5 = very high)"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/boxplots-12.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{math\_clean}\SpecialCharTok{$}\NormalTok{G3 }\OtherTok{\textless{}{-}} \FunctionTok{as.numeric}\NormalTok{(}\FunctionTok{as.character}\NormalTok{(math\_clean}\SpecialCharTok{$}\NormalTok{G3))}
-\NormalTok{por\_clean}\SpecialCharTok{$}\NormalTok{G3  }\OtherTok{\textless{}{-}} \FunctionTok{as.numeric}\NormalTok{(}\FunctionTok{as.character}\NormalTok{(por\_clean}\SpecialCharTok{$}\NormalTok{G3))}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{m\_math }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ studytime }\SpecialCharTok{+}\NormalTok{ traveltime }\SpecialCharTok{+}\NormalTok{ failures, }\AttributeTok{data =}\NormalTok{ math\_clean)}
-\FunctionTok{summary}\NormalTok{(m\_math)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 
-## Call:
-## lm(formula = G3 ~ studytime + traveltime + failures, data = math_clean)
-## 
-## Residuals:
-##     Min      1Q  Median      3Q     Max 
-## -6.9833 -1.9833 -0.3291  2.0167  7.9348 
-## 
-## Coefficients:
-##             Estimate Std. Error t value Pr(>|t|)    
-## (Intercept)  11.5857     0.5811  19.938  < 2e-16 ***
-## studytime     0.3308     0.1986   1.666   0.0966 .  
-## traveltime   -0.2639     0.2407  -1.097   0.2736    
-## failures     -1.3234     0.2468  -5.362 1.49e-07 ***
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Residual standard error: 3.08 on 353 degrees of freedom
-## Multiple R-squared:  0.09733,    Adjusted R-squared:  0.08966 
-## F-statistic: 12.69 on 3 and 353 DF,  p-value: 6.803e-08
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{m\_por }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ studytime }\SpecialCharTok{+}\NormalTok{ traveltime }\SpecialCharTok{+}\NormalTok{ failures, }\AttributeTok{data =}\NormalTok{ por\_clean)}
-\FunctionTok{summary}\NormalTok{(m\_por)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 
-## Call:
-## lm(formula = G3 ~ studytime + traveltime + failures, data = por_clean)
-## 
-## Residuals:
-##      Min       1Q   Median       3Q      Max 
-## -10.0754  -1.7208  -0.1771   1.5658   6.2792 
-## 
-## Coefficients:
-##             Estimate Std. Error t value Pr(>|t|)    
-## (Intercept)  11.7452     0.3289  35.705  < 2e-16 ***
-## studytime     0.6246     0.1168   5.346 1.26e-07 ***
-## traveltime   -0.2736     0.1292  -2.119   0.0345 *  
-## failures     -1.6454     0.1684  -9.773  < 2e-16 ***
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Residual standard error: 2.422 on 630 degrees of freedom
-## Multiple R-squared:  0.1942, Adjusted R-squared:  0.1904 
-## F-statistic: 50.61 on 3 and 630 DF,  p-value: < 2.2e-16
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{library}\NormalTok{(ggplot2)}
-
-\NormalTok{coef\_table }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(model, subject) \{}
-\NormalTok{  est }\OtherTok{\textless{}{-}} \FunctionTok{coef}\NormalTok{(model)[}\SpecialCharTok{{-}}\DecValTok{1}\NormalTok{]}
-\NormalTok{  ci  }\OtherTok{\textless{}{-}} \FunctionTok{confint}\NormalTok{(model)[}\SpecialCharTok{{-}}\DecValTok{1}\NormalTok{, ]}
-  \FunctionTok{data.frame}\NormalTok{(}\AttributeTok{term =} \FunctionTok{names}\NormalTok{(est), }\AttributeTok{estimate =}\NormalTok{ est,}
-             \AttributeTok{lower =}\NormalTok{ ci[, }\DecValTok{1}\NormalTok{], }\AttributeTok{upper =}\NormalTok{ ci[, }\DecValTok{2}\NormalTok{], }\AttributeTok{subject =}\NormalTok{ subject)}
-\NormalTok{\}}
-
-\NormalTok{main\_df }\OtherTok{\textless{}{-}} \FunctionTok{rbind}\NormalTok{(}\FunctionTok{coef\_table}\NormalTok{(m\_math, }\StringTok{"Math"}\NormalTok{),}
-                 \FunctionTok{coef\_table}\NormalTok{(m\_por,  }\StringTok{"Portuguese"}\NormalTok{))}
-\NormalTok{main\_df}\SpecialCharTok{$}\NormalTok{term }\OtherTok{\textless{}{-}} \FunctionTok{factor}\NormalTok{(main\_df}\SpecialCharTok{$}\NormalTok{term,}
-                       \AttributeTok{levels =} \FunctionTok{c}\NormalTok{(}\StringTok{"failures"}\NormalTok{, }\StringTok{"traveltime"}\NormalTok{, }\StringTok{"studytime"}\NormalTok{),}
-                       \AttributeTok{labels =} \FunctionTok{c}\NormalTok{(}\StringTok{"Past failures"}\NormalTok{, }\StringTok{"Travel time"}\NormalTok{, }\StringTok{"Study time"}\NormalTok{))}
-
-\FunctionTok{ggplot}\NormalTok{(main\_df, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ estimate, }\AttributeTok{y =}\NormalTok{ term, }\AttributeTok{color =}\NormalTok{ subject)) }\SpecialCharTok{+}
-  \FunctionTok{geom\_vline}\NormalTok{(}\AttributeTok{xintercept =} \DecValTok{0}\NormalTok{, }\AttributeTok{linetype =} \StringTok{"dashed"}\NormalTok{, }\AttributeTok{color =} \StringTok{"grey60"}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{geom\_errorbarh}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{xmin =}\NormalTok{ lower, }\AttributeTok{xmax =}\NormalTok{ upper), }\AttributeTok{height =} \FloatTok{0.2}\NormalTok{,}
-                 \AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.5}\NormalTok{)) }\SpecialCharTok{+}
-  \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{size =} \DecValTok{3}\NormalTok{, }\AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.5}\NormalTok{)) }\SpecialCharTok{+}
-  \FunctionTok{scale\_color\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(}\AttributeTok{Math =} \StringTok{"\#0072B2"}\NormalTok{, }\AttributeTok{Portuguese =} \StringTok{"\#E69F00"}\NormalTok{)) }\SpecialCharTok{+}
-  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Effect on final grade, adjusting for the other predictors"}\NormalTok{,}
-       \AttributeTok{subtitle =} \StringTok{"Points with 95\% confidence intervals"}\NormalTok{,}
-       \AttributeTok{x =} \StringTok{"Change in G3 per one{-}level increase"}\NormalTok{, }\AttributeTok{y =} \ConstantTok{NULL}\NormalTok{, }\AttributeTok{color =} \ConstantTok{NULL}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{theme\_minimal}\NormalTok{(}\AttributeTok{base\_size =} \DecValTok{12}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{theme}\NormalTok{(}\AttributeTok{legend.position =} \StringTok{"bottom"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/plot_main_models-1.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\CommentTok{\# Side question: do students with longer commutes study less?}
-\NormalTok{m\_travel\_study }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(studytime }\SpecialCharTok{\textasciitilde{}}\NormalTok{ traveltime, }\AttributeTok{data =}\NormalTok{ math\_clean)}
-\FunctionTok{summary}\NormalTok{(m\_travel\_study)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 
-## Call:
-## lm(formula = studytime ~ traveltime, data = math_clean)
-## 
-## Residuals:
-##      Min       1Q   Median       3Q      Max 
-## -1.09214 -0.74356 -0.09214  0.14025  2.25644 
-## 
-## Coefficients:
-##             Estimate Std. Error t value Pr(>|t|)    
-## (Intercept)  2.20833    0.10165  21.724   <2e-16 ***
-## traveltime  -0.11619    0.06406  -1.814   0.0705 .  
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Residual standard error: 0.8292 on 355 degrees of freedom
-## Multiple R-squared:  0.009183,   Adjusted R-squared:  0.006392 
-## F-statistic:  3.29 on 1 and 355 DF,  p-value: 0.07054
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{plot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ traveltime, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{pch =} \DecValTok{10}\NormalTok{,}
-     \AttributeTok{xlab =} \StringTok{"Travel time (1 = \textless{}15 min ... 4 = \textgreater{}1 hr)"}\NormalTok{,}
-     \AttributeTok{ylab =} \StringTok{"Final grade (G3)"}\NormalTok{,}
-     \AttributeTok{main =} \StringTok{"Final Math grade vs. travel time"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/plot_g3_travel-1.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{plot}\NormalTok{(G3 }\SpecialCharTok{\textasciitilde{}}\NormalTok{ traveltime, }\AttributeTok{data =}\NormalTok{ math\_clean, }\AttributeTok{pch =} \DecValTok{10}\NormalTok{ )}
-\end{Highlighting}
-\end{Shaded}
-
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/outliers-1.pdf}}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{situational  }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}\StringTok{"Medu"}\NormalTok{, }\StringTok{"Fedu"}\NormalTok{, }\StringTok{"traveltime"}\NormalTok{, }\StringTok{"famsup"}\NormalTok{, }\StringTok{"internet"}\NormalTok{, }\StringTok{"health"}\NormalTok{)}
-\NormalTok{controllable }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}\StringTok{"studytime"}\NormalTok{, }\StringTok{"failures"}\NormalTok{, }\StringTok{"higher"}\NormalTok{, }\StringTok{"romantic"}\NormalTok{, }\StringTok{"Dalc"}\NormalTok{, }\StringTok{"Walc"}\NormalTok{)}
-
-\NormalTok{compare\_groups }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(df, subject) \{}
-\NormalTok{  f\_sit  }\OtherTok{\textless{}{-}} \FunctionTok{reformulate}\NormalTok{(situational, }\AttributeTok{response =} \StringTok{"G3"}\NormalTok{)}
-\NormalTok{  f\_con  }\OtherTok{\textless{}{-}} \FunctionTok{reformulate}\NormalTok{(controllable, }\AttributeTok{response =} \StringTok{"G3"}\NormalTok{)}
-\NormalTok{  f\_full }\OtherTok{\textless{}{-}} \FunctionTok{reformulate}\NormalTok{(}\FunctionTok{c}\NormalTok{(situational, controllable), }\AttributeTok{response =} \StringTok{"G3"}\NormalTok{)}
-
-\NormalTok{  m\_sit  }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(f\_sit,  }\AttributeTok{data =}\NormalTok{ df)}
-\NormalTok{  m\_con  }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(f\_con,  }\AttributeTok{data =}\NormalTok{ df)}
-\NormalTok{  m\_full }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(f\_full, }\AttributeTok{data =}\NormalTok{ df)}
-
-  \FunctionTok{cat}\NormalTok{(}\StringTok{"}\SpecialCharTok{\textbackslash{}n}\StringTok{====="}\NormalTok{, subject, }\StringTok{"=====}\SpecialCharTok{\textbackslash{}n}\StringTok{"}\NormalTok{)}
-  \FunctionTok{cat}\NormalTok{(}\StringTok{"R² situational only: "}\NormalTok{, }\FunctionTok{round}\NormalTok{(}\FunctionTok{summary}\NormalTok{(m\_sit)}\SpecialCharTok{$}\NormalTok{r.squared, }\DecValTok{3}\NormalTok{), }\StringTok{"}\SpecialCharTok{\textbackslash{}n}\StringTok{"}\NormalTok{)}
-  \FunctionTok{cat}\NormalTok{(}\StringTok{"R² controllable only:"}\NormalTok{, }\FunctionTok{round}\NormalTok{(}\FunctionTok{summary}\NormalTok{(m\_con)}\SpecialCharTok{$}\NormalTok{r.squared, }\DecValTok{3}\NormalTok{), }\StringTok{"}\SpecialCharTok{\textbackslash{}n}\StringTok{"}\NormalTok{)}
-  \FunctionTok{cat}\NormalTok{(}\StringTok{"R² full model:       "}\NormalTok{, }\FunctionTok{round}\NormalTok{(}\FunctionTok{summary}\NormalTok{(m\_full)}\SpecialCharTok{$}\NormalTok{r.squared, }\DecValTok{3}\NormalTok{), }\StringTok{"}\SpecialCharTok{\textbackslash{}n}\StringTok{"}\NormalTok{)}
-
-  \FunctionTok{cat}\NormalTok{(}\StringTok{"}\SpecialCharTok{\textbackslash{}n}\StringTok{Does CONTROLLABLE add to situational?}\SpecialCharTok{\textbackslash{}n}\StringTok{"}\NormalTok{)}
-  \FunctionTok{print}\NormalTok{(}\FunctionTok{anova}\NormalTok{(m\_sit, m\_full))}
-  \FunctionTok{cat}\NormalTok{(}\StringTok{"}\SpecialCharTok{\textbackslash{}n}\StringTok{Does SITUATIONAL add to controllable?}\SpecialCharTok{\textbackslash{}n}\StringTok{"}\NormalTok{)}
-  \FunctionTok{print}\NormalTok{(}\FunctionTok{anova}\NormalTok{(m\_con, m\_full))}
-
-  \FunctionTok{print}\NormalTok{(}\FunctionTok{summary}\NormalTok{(m\_full))}
-  \FunctionTok{invisible}\NormalTok{(m\_full)}
-\NormalTok{\}}
-
-\NormalTok{m\_full\_math }\OtherTok{\textless{}{-}} \FunctionTok{compare\_groups}\NormalTok{(math\_clean, }\StringTok{"Math"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 
-## ===== Math =====
-## R² situational only:  0.065 
-## R² controllable only: 0.111 
-## R² full model:        0.152 
-## 
-## Does CONTROLLABLE add to situational?
-## Analysis of Variance Table
-## 
-## Model 1: G3 ~ Medu + Fedu + traveltime + famsup + internet + health
-## Model 2: G3 ~ Medu + Fedu + traveltime + famsup + internet + health + 
-##     studytime + failures + higher + romantic + Dalc + Walc
-##   Res.Df    RSS Df Sum of Sq      F    Pr(>F)    
-## 1    350 3467.5                                  
-## 2    344 3143.8  6    323.71 5.9034 7.011e-06 ***
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Does SITUATIONAL add to controllable?
-## Analysis of Variance Table
-## 
-## Model 1: G3 ~ studytime + failures + higher + romantic + Dalc + Walc
-## Model 2: G3 ~ Medu + Fedu + traveltime + famsup + internet + health + 
-##     studytime + failures + higher + romantic + Dalc + Walc
-##   Res.Df    RSS Df Sum of Sq      F Pr(>F)  
-## 1    350 3297.6                             
-## 2    344 3143.8  6    153.78 2.8045 0.0112 *
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Call:
-## lm(formula = f_full, data = df)
-## 
-## Residuals:
-##     Min      1Q  Median      3Q     Max 
-## -7.1370 -1.9870 -0.0494  2.1127  7.1852 
-## 
-## Coefficients:
-##             Estimate Std. Error t value Pr(>|t|)    
-## (Intercept) 11.12012    1.25979   8.827  < 2e-16 ***
-## Medu         0.33191    0.18945   1.752  0.08067 .  
-## Fedu         0.14753    0.19300   0.764  0.44516    
-## traveltime  -0.05884    0.24349  -0.242  0.80920    
-## famsupyes   -0.90286    0.34264  -2.635  0.00879 ** 
-## internetyes  0.63393    0.44600   1.421  0.15611    
-## health      -0.08339    0.11574  -0.720  0.47174    
-## studytime    0.29687    0.20632   1.439  0.15109    
-## failures    -1.04517    0.26176  -3.993 7.99e-05 ***
-## higheryes    0.06691    0.87916   0.076  0.93938    
-## romanticyes -0.37213    0.35028  -1.062  0.28881    
-## Dalc        -0.02150    0.23088  -0.093  0.92585    
-## Walc        -0.31510    0.16550  -1.904  0.05774 .  
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Residual standard error: 3.023 on 344 degrees of freedom
-## Multiple R-squared:  0.1524, Adjusted R-squared:  0.1228 
-## F-statistic: 5.154 on 12 and 344 DF,  p-value: 5.932e-08
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\NormalTok{m\_full\_por  }\OtherTok{\textless{}{-}} \FunctionTok{compare\_groups}\NormalTok{(por\_clean,  }\StringTok{"Portuguese"}\NormalTok{)}
-\end{Highlighting}
-\end{Shaded}
-
-\begin{verbatim}
-## 
-## ===== Portuguese =====
-## R² situational only:  0.092 
-## R² controllable only: 0.252 
-## R² full model:        0.294 
-## 
-## Does CONTROLLABLE add to situational?
-## Analysis of Variance Table
-## 
-## Model 1: G3 ~ Medu + Fedu + traveltime + famsup + internet + health
-## Model 2: G3 ~ Medu + Fedu + traveltime + famsup + internet + health + 
-##     studytime + failures + higher + romantic + Dalc + Walc
-##   Res.Df    RSS Df Sum of Sq      F    Pr(>F)    
-## 1    627 4164.9                                  
-## 2    621 3239.6  6    925.26 29.561 < 2.2e-16 ***
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Does SITUATIONAL add to controllable?
-## Analysis of Variance Table
-## 
-## Model 1: G3 ~ studytime + failures + higher + romantic + Dalc + Walc
-## Model 2: G3 ~ Medu + Fedu + traveltime + famsup + internet + health + 
-##     studytime + failures + higher + romantic + Dalc + Walc
-##   Res.Df    RSS Df Sum of Sq      F    Pr(>F)    
-## 1    627 3429.2                                  
-## 2    621 3239.6  6    189.56 6.0562 3.562e-06 ***
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Call:
-## lm(formula = f_full, data = df)
-## 
-## Residuals:
-##     Min      1Q  Median      3Q     Max 
-## -9.3798 -1.5220 -0.1206  1.4862  6.2197 
-## 
-## Coefficients:
-##             Estimate Std. Error t value Pr(>|t|)    
-## (Intercept) 10.29502    0.58393  17.630  < 2e-16 ***
-## Medu         0.36935    0.10946   3.374 0.000786 ***
-## Fedu         0.03973    0.10957   0.363 0.717000    
-## traveltime  -0.04242    0.12780  -0.332 0.740057    
-## famsupyes   -0.34357    0.19123  -1.797 0.072885 .  
-## internetyes  0.37667    0.22785   1.653 0.098812 .  
-## health      -0.12524    0.06353  -1.971 0.049130 *  
-## studytime    0.44807    0.11466   3.908 0.000103 ***
-## failures    -1.23478    0.16603  -7.437 3.44e-13 ***
-## higheryes    1.63372    0.32487   5.029 6.46e-07 ***
-## romanticyes -0.16216    0.19127  -0.848 0.396871    
-## Dalc        -0.26823    0.12859  -2.086 0.037393 *  
-## Walc        -0.14175    0.09322  -1.521 0.128870    
-## ---
-## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
-## 
-## Residual standard error: 2.284 on 621 degrees of freedom
-## Multiple R-squared:  0.2937, Adjusted R-squared:   0.28 
-## F-statistic: 21.52 on 12 and 621 DF,  p-value: < 2.2e-16
-\end{verbatim}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\FunctionTok{library}\NormalTok{(ggplot2)}
-
-\CommentTok{\# Plot 1: R² by group and subject}
-\NormalTok{r2\_df }\OtherTok{\textless{}{-}} \FunctionTok{data.frame}\NormalTok{(}
-  \AttributeTok{subject =} \FunctionTok{rep}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{), }\AttributeTok{each =} \DecValTok{3}\NormalTok{),}
-  \AttributeTok{model   =} \FunctionTok{rep}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{"Situational only"}\NormalTok{, }\StringTok{"Controllable only"}\NormalTok{, }\StringTok{"Full model"}\NormalTok{), }\DecValTok{2}\NormalTok{),}
-  \AttributeTok{r2      =} \FunctionTok{c}\NormalTok{(}\FloatTok{0.065}\NormalTok{, }\FloatTok{0.111}\NormalTok{, }\FloatTok{0.152}\NormalTok{, }\FloatTok{0.092}\NormalTok{, }\FloatTok{0.252}\NormalTok{, }\FloatTok{0.294}\NormalTok{)}
+\FunctionTok{table}\NormalTok{(}
+  \AttributeTok{Math\_zero =}\NormalTok{ d3}\SpecialCharTok{$}\NormalTok{G3.x }\SpecialCharTok{==} \DecValTok{0}\NormalTok{,}
+  \AttributeTok{Portuguese\_zero =}\NormalTok{ d3}\SpecialCharTok{$}\NormalTok{G3.y }\SpecialCharTok{==} \DecValTok{0}
 \NormalTok{)}
-\NormalTok{r2\_df}\SpecialCharTok{$}\NormalTok{model }\OtherTok{\textless{}{-}} \FunctionTok{factor}\NormalTok{(r2\_df}\SpecialCharTok{$}\NormalTok{model,}
-                      \AttributeTok{levels =} \FunctionTok{c}\NormalTok{(}\StringTok{"Situational only"}\NormalTok{, }\StringTok{"Controllable only"}\NormalTok{, }\StringTok{"Full model"}\NormalTok{))}
-
-\FunctionTok{ggplot}\NormalTok{(r2\_df, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ subject, }\AttributeTok{y =}\NormalTok{ r2, }\AttributeTok{fill =}\NormalTok{ model)) }\SpecialCharTok{+}
-  \FunctionTok{geom\_col}\NormalTok{(}\AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.8}\NormalTok{), }\AttributeTok{width =} \FloatTok{0.7}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{geom\_text}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{label =} \FunctionTok{sprintf}\NormalTok{(}\StringTok{"\%.3f"}\NormalTok{, r2)),}
-            \AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.8}\NormalTok{), }\AttributeTok{vjust =} \SpecialCharTok{{-}}\FloatTok{0.4}\NormalTok{, }\AttributeTok{size =} \FloatTok{3.5}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{scale\_fill\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(}\StringTok{"\#E69F00"}\NormalTok{, }\StringTok{"\#0072B2"}\NormalTok{, }\StringTok{"grey50"}\NormalTok{)) }\SpecialCharTok{+}
-  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Variation in final grade explained by each group of factors"}\NormalTok{,}
-       \AttributeTok{x =} \ConstantTok{NULL}\NormalTok{, }\AttributeTok{y =} \FunctionTok{expression}\NormalTok{(R}\SpecialCharTok{\^{}}\DecValTok{2}\NormalTok{), }\AttributeTok{fill =} \ConstantTok{NULL}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{theme\_minimal}\NormalTok{(}\AttributeTok{base\_size =} \DecValTok{12}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{theme}\NormalTok{(}\AttributeTok{legend.position =} \StringTok{"bottom"}\NormalTok{)}
 \end{Highlighting}
 \end{Shaded}
 
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/plots_sit_vs_con-1.pdf}}
+\begin{verbatim}
+##          Portuguese_zero
+## Math_zero FALSE TRUE
+##     FALSE   340    3
+##     TRUE     37    2
+\end{verbatim}
+
+\subsection{3.3 Clean the datasets}\label{clean-the-datasets}
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\CommentTok{\# Plot 2: coefficients with 95\% CIs from the full models}
-\NormalTok{coef\_table }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(model, subject) \{}
-\NormalTok{  est }\OtherTok{\textless{}{-}} \FunctionTok{coef}\NormalTok{(model)[}\SpecialCharTok{{-}}\DecValTok{1}\NormalTok{]}
-\NormalTok{  ci  }\OtherTok{\textless{}{-}} \FunctionTok{confint}\NormalTok{(model)[}\SpecialCharTok{{-}}\DecValTok{1}\NormalTok{, ]}
-  \FunctionTok{data.frame}\NormalTok{(}\AttributeTok{term =} \FunctionTok{names}\NormalTok{(est), }\AttributeTok{estimate =}\NormalTok{ est,}
-             \AttributeTok{lower =}\NormalTok{ ci[, }\DecValTok{1}\NormalTok{], }\AttributeTok{upper =}\NormalTok{ ci[, }\DecValTok{2}\NormalTok{], }\AttributeTok{subject =}\NormalTok{ subject)}
+\CommentTok{\# Separate subject datasets}
+\NormalTok{math\_clean }\OtherTok{\textless{}{-}}\NormalTok{ math }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{filter}\NormalTok{(G3 }\SpecialCharTok{\textgreater{}} \DecValTok{0}\NormalTok{)}
+
+\NormalTok{por\_clean }\OtherTok{\textless{}{-}}\NormalTok{ por }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{filter}\NormalTok{(G3 }\SpecialCharTok{\textgreater{}} \DecValTok{0}\NormalTok{)}
+
+\CommentTok{\# Matched student dataset}
+\NormalTok{d32 }\OtherTok{\textless{}{-}}\NormalTok{ d3 }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{filter}\NormalTok{(G3.x }\SpecialCharTok{\textgreater{}} \DecValTok{0}\NormalTok{, G3.y }\SpecialCharTok{\textgreater{}} \DecValTok{0}\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{rename}\NormalTok{(}
+    \AttributeTok{Math =}\NormalTok{ G3.x,}
+    \AttributeTok{Portuguese =}\NormalTok{ G3.y}
+\NormalTok{  )}
+
+\FunctionTok{dim}\NormalTok{(math\_clean)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 357  33
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{dim}\NormalTok{(por\_clean)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 634  33
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{dim}\NormalTok{(d32)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 340  53
+\end{verbatim}
+
+Students with a final grade of zero are excluded from the cleaned
+datasets. The reason for these zero grades is not confirmed, so their
+exclusion may introduce selection bias.
+
+The matched dataset, d32, allows us to compare performance across
+subjects for the same students.
+
+\subsection{3.4 Check for outliers}\label{check-for-outliers}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{summary}\NormalTok{(math\_clean}\SpecialCharTok{$}\NormalTok{absences)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+##   0.000   2.000   4.000   6.317   8.000  75.000
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{summary}\NormalTok{(por\_clean}\SpecialCharTok{$}\NormalTok{absences)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+##   0.000   0.000   2.000   3.746   6.000  32.000
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{length}\NormalTok{(}\FunctionTok{boxplot.stats}\NormalTok{(math\_clean}\SpecialCharTok{$}\NormalTok{absences)}\SpecialCharTok{$}\NormalTok{out)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 25
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{length}\NormalTok{(}\FunctionTok{boxplot.stats}\NormalTok{(por\_clean}\SpecialCharTok{$}\NormalTok{absences)}\SpecialCharTok{$}\NormalTok{out)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 21
+\end{verbatim}
+
+We examine unusually high absence values but retain them because they
+may represent actual student behavior.
+
+\subsection{3.5 Selected explanatory
+variables}\label{selected-explanatory-variables}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{sit\_vars }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}
+  \StringTok{"sex"}\NormalTok{,}
+  \StringTok{"Medu"}\NormalTok{,}
+  \StringTok{"Fedu"}\NormalTok{,}
+  \StringTok{"traveltime"}\NormalTok{,}
+  \StringTok{"internet"}\NormalTok{,}
+  \StringTok{"health"}
+\NormalTok{)}
+
+\NormalTok{con\_vars }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}
+  \StringTok{"studytime"}\NormalTok{,}
+  \StringTok{"failures"}\NormalTok{,}
+  \StringTok{"higher"}\NormalTok{,}
+  \StringTok{"romantic"}\NormalTok{,}
+  \StringTok{"Dalc"}\NormalTok{,}
+  \StringTok{"Walc"}
+\NormalTok{)}
+
+\NormalTok{variable\_groups }\OtherTok{\textless{}{-}} \FunctionTok{tibble}\NormalTok{(}
+  \AttributeTok{Situational =} \FunctionTok{c}\NormalTok{(}
+    \StringTok{"Sex"}\NormalTok{,}
+    \StringTok{"Mother\textquotesingle{}s education"}\NormalTok{,}
+    \StringTok{"Father\textquotesingle{}s education"}\NormalTok{,}
+    \StringTok{"Travel time"}\NormalTok{,}
+    \StringTok{"Internet access"}\NormalTok{,}
+    \StringTok{"Health"}
+\NormalTok{  ),}
+  \AttributeTok{Controllable =} \FunctionTok{c}\NormalTok{(}
+    \StringTok{"Study time"}\NormalTok{,}
+    \StringTok{"Past failures"}\NormalTok{,}
+    \StringTok{"Higher education aspirations"}\NormalTok{,}
+    \StringTok{"Romantic relationship"}\NormalTok{,}
+    \StringTok{"Weekday alcohol consumption"}\NormalTok{,}
+    \StringTok{"Weekend alcohol consumption"}
+\NormalTok{  )}
+\NormalTok{)}
+
+\FunctionTok{kable}\NormalTok{(variable\_groups)}
+\end{Highlighting}
+\end{Shaded}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Situational & Controllable \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Sex & Study time \\
+Mother's education & Past failures \\
+Father's education & Higher education aspirations \\
+Travel time & Romantic relationship \\
+Internet access & Weekday alcohol consumption \\
+Health & Weekend alcohol consumption \\
+\end{longtable}
+}
+
+Situational factors describe students' circumstances and backgrounds,
+while controllable factors describe choices, habits, and behaviors.
+
+Some variables may reflect both categories. Our classification is a
+working definition for this analysis.
+
+\subsection{3.6 Create a long-format
+dataset}\label{create-a-long-format-dataset}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{d\_long }\OtherTok{\textless{}{-}}\NormalTok{ d32 }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}\AttributeTok{student\_id =} \FunctionTok{row\_number}\NormalTok{()) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{rename}\NormalTok{(}
+    \AttributeTok{grade.Math =}\NormalTok{ Math,}
+    \AttributeTok{grade.Portuguese =}\NormalTok{ Portuguese}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{rename\_with}\NormalTok{(}
+    \SpecialCharTok{\textasciitilde{}} \FunctionTok{sub}\NormalTok{(}\StringTok{"}\SpecialCharTok{\textbackslash{}\textbackslash{}}\StringTok{.x$"}\NormalTok{, }\StringTok{".Math"}\NormalTok{, .x),}
+    \FunctionTok{ends\_with}\NormalTok{(}\StringTok{".x"}\NormalTok{)}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{rename\_with}\NormalTok{(}
+    \SpecialCharTok{\textasciitilde{}} \FunctionTok{sub}\NormalTok{(}\StringTok{"}\SpecialCharTok{\textbackslash{}\textbackslash{}}\StringTok{.y$"}\NormalTok{, }\StringTok{".Portuguese"}\NormalTok{, .x),}
+    \FunctionTok{ends\_with}\NormalTok{(}\StringTok{".y"}\NormalTok{)}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{pivot\_longer}\NormalTok{(}
+    \AttributeTok{cols =} \FunctionTok{matches}\NormalTok{(}\StringTok{"}\SpecialCharTok{\textbackslash{}\textbackslash{}}\StringTok{.(Math|Portuguese)$"}\NormalTok{),}
+    \AttributeTok{names\_to =} \FunctionTok{c}\NormalTok{(}\StringTok{".value"}\NormalTok{, }\StringTok{"Subject"}\NormalTok{),}
+    \AttributeTok{names\_pattern =} \StringTok{"(.*)}\SpecialCharTok{\textbackslash{}\textbackslash{}}\StringTok{.(Math|Portuguese)$"}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}
+    \AttributeTok{Subject =} \FunctionTok{factor}\NormalTok{(}
+\NormalTok{      Subject,}
+      \AttributeTok{levels =} \FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{)}
+\NormalTok{    )}
+\NormalTok{  )}
+
+\FunctionTok{dim}\NormalTok{(d\_long)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 680  35
+\end{verbatim}
+
+Each matched student appears twice in the long-format dataset, once for
+Math and once for Portuguese.
+
+\section{4. Exploratory Data Analysis}\label{exploratory-data-analysis}
+
+\subsection{4.1 Summary statistics}\label{summary-statistics}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{d\_long }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(Subject) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{summarise}\NormalTok{(}
+    \AttributeTok{n =} \FunctionTok{n}\NormalTok{(),}
+    \AttributeTok{mean =} \FunctionTok{mean}\NormalTok{(grade),}
+    \AttributeTok{sd =} \FunctionTok{sd}\NormalTok{(grade),}
+    \AttributeTok{median =} \FunctionTok{median}\NormalTok{(grade),}
+    \AttributeTok{min =} \FunctionTok{min}\NormalTok{(grade),}
+    \AttributeTok{max =} \FunctionTok{max}\NormalTok{(grade),}
+    \AttributeTok{pass\_rate =} \FunctionTok{mean}\NormalTok{(grade }\SpecialCharTok{\textgreater{}=} \DecValTok{10}\NormalTok{),}
+    \AttributeTok{.groups =} \StringTok{"drop"}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{kable}\NormalTok{(}\AttributeTok{digits =} \DecValTok{2}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrrrrrr@{}}
+\toprule\noalign{}
+Subject & n & mean & sd & median & min & max & pass\_rate \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & 340 & 11.60 & 3.27 & 11 & 4 & 20 & 0.75 \\
+Portuguese & 340 & 12.82 & 2.58 & 13 & 1 & 19 & 0.94 \\
+\end{longtable}
+}
+
+\subsection{4.2 Relationship between Math and
+Portuguese}\label{relationship-between-math-and-portuguese}
+
+We examine whether students who perform well in Math also tend to
+perform well in Portuguese.
+
+Because the grades belong to the same matched students, we use a paired
+t-test to compare the mean final grades.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cor}\NormalTok{(d32}\SpecialCharTok{$}\NormalTok{Math, d32}\SpecialCharTok{$}\NormalTok{Portuguese)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.5680236
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{t.test}\NormalTok{(}
+\NormalTok{  d32}\SpecialCharTok{$}\NormalTok{Portuguese,}
+\NormalTok{  d32}\SpecialCharTok{$}\NormalTok{Math,}
+  \AttributeTok{paired =} \ConstantTok{TRUE}
+\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  Paired t-test
+## 
+## data:  d32$Portuguese and d32$Math
+## t = 8.0424, df = 339, p-value = 1.49e-14
+## alternative hypothesis: true mean difference is not equal to 0
+## 95 percent confidence interval:
+##  0.9176184 1.5117933
+## sample estimates:
+## mean difference 
+##        1.214706
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(d32, }\FunctionTok{aes}\NormalTok{(Math, Portuguese)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_jitter}\NormalTok{(}
+    \AttributeTok{width =} \FloatTok{0.25}\NormalTok{,}
+    \AttributeTok{height =} \FloatTok{0.25}\NormalTok{,}
+    \AttributeTok{alpha =} \FloatTok{0.5}\NormalTok{,}
+    \AttributeTok{color =} \StringTok{"\#359F9B"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{geom\_abline}\NormalTok{(}
+    \AttributeTok{slope =} \DecValTok{1}\NormalTok{,}
+    \AttributeTok{intercept =} \DecValTok{0}\NormalTok{,}
+    \AttributeTok{linetype =} \StringTok{"dashed"}\NormalTok{,}
+    \AttributeTok{color =} \StringTok{"grey50"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{geom\_smooth}\NormalTok{(}
+    \AttributeTok{method =} \StringTok{"lm"}\NormalTok{,}
+    \AttributeTok{se =} \ConstantTok{FALSE}\NormalTok{,}
+    \AttributeTok{color =} \StringTok{"\#EF7900"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Final Grade: Math vs Portuguese"}\NormalTok{,}
+    \AttributeTok{subtitle =} \StringTok{"Dashed line = equal grades"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Math G3"}\NormalTok{,}
+    \AttributeTok{y =} \StringTok{"Portuguese G3"}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/eda-math-vs-por-1.pdf}}
+
+\subsection{4.3 Distribution of final
+grades}\label{distribution-of-final-grades}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(d\_long, }\FunctionTok{aes}\NormalTok{(grade, }\AttributeTok{fill =}\NormalTok{ Subject)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_histogram}\NormalTok{(}
+    \AttributeTok{binwidth =} \DecValTok{1}\NormalTok{,}
+    \AttributeTok{color =} \StringTok{"white"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{Subject) }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_manual}\NormalTok{(}\AttributeTok{values =}\NormalTok{ subject\_colors) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Distribution of Final Grades"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Final Grade (0{-}20)"}\NormalTok{,}
+    \AttributeTok{y =} \StringTok{"Number of Students"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}\AttributeTok{legend.position =} \StringTok{"none"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/eda-distributions-1.pdf}}
+
+\section{5. Situational Factors}\label{situational-factors}
+
+We explore how demographic, educational, and environmental circumstances
+are associated with final grades.
+
+\subsection{5.1 Selected situational
+factors}\label{selected-situational-factors}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Function to summarize grades by factor}
+
+\NormalTok{summarize\_factors }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(vars) \{}
+
+\NormalTok{  d\_long }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{select}\NormalTok{(}
+\NormalTok{      Subject,}
+\NormalTok{      grade,}
+      \FunctionTok{all\_of}\NormalTok{(vars)}
+\NormalTok{    ) }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{mutate}\NormalTok{(}
+      \FunctionTok{across}\NormalTok{(}\FunctionTok{all\_of}\NormalTok{(vars), as.character)}
+\NormalTok{    ) }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{pivot\_longer}\NormalTok{(}
+      \FunctionTok{all\_of}\NormalTok{(vars),}
+      \AttributeTok{names\_to =} \StringTok{"Factor"}\NormalTok{,}
+      \AttributeTok{values\_to =} \StringTok{"Category"}
+\NormalTok{    ) }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{drop\_na}\NormalTok{(grade, Category) }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{group\_by}\NormalTok{(Subject, Factor, Category) }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{summarise}\NormalTok{(}
+      \AttributeTok{n =} \FunctionTok{n}\NormalTok{(),}
+      \AttributeTok{Mean =} \FunctionTok{mean}\NormalTok{(grade),}
+      \AttributeTok{SE =} \FunctionTok{sd}\NormalTok{(grade) }\SpecialCharTok{/} \FunctionTok{sqrt}\NormalTok{(n),}
+      \AttributeTok{CI =} \FunctionTok{qt}\NormalTok{(}\FloatTok{0.975}\NormalTok{, }\FunctionTok{pmax}\NormalTok{(n }\SpecialCharTok{{-}} \DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{)) }\SpecialCharTok{*}\NormalTok{ SE,}
+      \AttributeTok{.groups =} \StringTok{"drop"}
+\NormalTok{    ) }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{mutate}\NormalTok{(}
+      \AttributeTok{Factor =} \FunctionTok{factor}\NormalTok{(Factor, }\AttributeTok{levels =}\NormalTok{ vars)}
+\NormalTok{    )}
 \NormalTok{\}}
 
-\NormalTok{coef\_df }\OtherTok{\textless{}{-}} \FunctionTok{rbind}\NormalTok{(}\FunctionTok{coef\_table}\NormalTok{(m\_full\_math, }\StringTok{"Math"}\NormalTok{),}
-                 \FunctionTok{coef\_table}\NormalTok{(m\_full\_por,  }\StringTok{"Portuguese"}\NormalTok{))}
+\NormalTok{sit\_summary }\OtherTok{\textless{}{-}} \FunctionTok{summarize\_factors}\NormalTok{(sit\_vars)}
 
-\NormalTok{sit\_terms }\OtherTok{\textless{}{-}} \FunctionTok{c}\NormalTok{(}\StringTok{"Medu"}\NormalTok{, }\StringTok{"Fedu"}\NormalTok{, }\StringTok{"traveltime"}\NormalTok{, }\StringTok{"famsupyes"}\NormalTok{, }\StringTok{"internetyes"}\NormalTok{, }\StringTok{"health"}\NormalTok{)}
-\NormalTok{coef\_df}\SpecialCharTok{$}\NormalTok{group }\OtherTok{\textless{}{-}} \FunctionTok{ifelse}\NormalTok{(coef\_df}\SpecialCharTok{$}\NormalTok{term }\SpecialCharTok{\%in\%}\NormalTok{ sit\_terms, }\StringTok{"Situational"}\NormalTok{, }\StringTok{"Controllable"}\NormalTok{)}
+\CommentTok{\# Visualization}
 
-\FunctionTok{ggplot}\NormalTok{(coef\_df, }\FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ estimate, }\AttributeTok{y =} \FunctionTok{reorder}\NormalTok{(term, estimate), }\AttributeTok{color =}\NormalTok{ group)) }\SpecialCharTok{+}
+\FunctionTok{ggplot}\NormalTok{(}
+\NormalTok{  sit\_summary,}
+  \FunctionTok{aes}\NormalTok{(Mean, Category, }\AttributeTok{color =}\NormalTok{ Subject)}
+\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_pointrange}\NormalTok{(}
+    \FunctionTok{aes}\NormalTok{(}
+      \AttributeTok{xmin =}\NormalTok{ Mean }\SpecialCharTok{{-}}\NormalTok{ CI,}
+      \AttributeTok{xmax =}\NormalTok{ Mean }\SpecialCharTok{+}\NormalTok{ CI}
+\NormalTok{    ),}
+    \AttributeTok{orientation =} \StringTok{"y"}\NormalTok{,}
+    \AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.5}\NormalTok{)}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}
+    \SpecialCharTok{\textasciitilde{}}\NormalTok{Factor,}
+    \AttributeTok{scales =} \StringTok{"free\_y"}\NormalTok{,}
+    \AttributeTok{ncol =} \DecValTok{3}\NormalTok{,}
+    \AttributeTok{labeller =} \FunctionTok{as\_labeller}\NormalTok{(}\FunctionTok{c}\NormalTok{(}
+      \AttributeTok{sex =} \StringTok{"Sex"}\NormalTok{,}
+      \AttributeTok{Medu =} \StringTok{"Mother\textquotesingle{}s Education"}\NormalTok{,}
+      \AttributeTok{Fedu =} \StringTok{"Father\textquotesingle{}s Education"}\NormalTok{,}
+      \AttributeTok{traveltime =} \StringTok{"Travel Time"}\NormalTok{,}
+      \AttributeTok{internet =} \StringTok{"Internet Access"}\NormalTok{,}
+      \AttributeTok{health =} \StringTok{"Health"}
+\NormalTok{    ))}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{scale\_color\_manual}\NormalTok{(}\AttributeTok{values =}\NormalTok{ subject\_colors) }\SpecialCharTok{+}
+  \FunctionTok{coord\_cartesian}\NormalTok{(}\AttributeTok{xlim =} \FunctionTok{c}\NormalTok{(}\DecValTok{0}\NormalTok{, }\DecValTok{20}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Situational Factors and Final Grades"}\NormalTok{,}
+    \AttributeTok{subtitle =} \StringTok{"Mean grades with 95\% confidence intervals"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Mean Final Grade"}\NormalTok{,}
+    \AttributeTok{y =} \ConstantTok{NULL}\NormalTok{,}
+    \AttributeTok{color =} \ConstantTok{NULL}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/situational-overview-1.pdf}}
+
+\subsection{5.2 Summary of situational
+factors}\label{summary-of-situational-factors}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{sit\_summary }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{select}\NormalTok{(}
+\NormalTok{    Factor,}
+\NormalTok{    Category,}
+\NormalTok{    Subject,}
+\NormalTok{    n,}
+\NormalTok{    Mean,}
+\NormalTok{    SE}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{kable}\NormalTok{(}\AttributeTok{digits =} \DecValTok{2}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllrrr@{}}
+\toprule\noalign{}
+Factor & Category & Subject & n & Mean & SE \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Fedu & 0 & Math & 2 & 13.00 & 3.00 \\
+Fedu & 1 & Math & 63 & 10.52 & 0.38 \\
+Fedu & 2 & Math & 94 & 11.71 & 0.32 \\
+Fedu & 3 & Math & 93 & 11.42 & 0.35 \\
+Fedu & 4 & Math & 88 & 12.42 & 0.35 \\
+Medu & 0 & Math & 3 & 13.00 & 2.00 \\
+Medu & 1 & Math & 43 & 10.16 & 0.39 \\
+Medu & 2 & Math & 83 & 11.28 & 0.30 \\
+Medu & 3 & Math & 86 & 11.45 & 0.38 \\
+Medu & 4 & Math & 125 & 12.38 & 0.31 \\
+health & 1 & Math & 44 & 12.43 & 0.55 \\
+health & 2 & Math & 35 & 12.14 & 0.62 \\
+health & 3 & Math & 75 & 11.05 & 0.33 \\
+health & 4 & Math & 57 & 11.54 & 0.43 \\
+health & 5 & Math & 129 & 11.52 & 0.28 \\
+internet & no & Math & 50 & 10.82 & 0.42 \\
+internet & yes & Math & 290 & 11.74 & 0.19 \\
+sex & F & Math & 174 & 11.13 & 0.25 \\
+sex & M & Math & 166 & 12.10 & 0.25 \\
+traveltime & 1 & Math & 228 & 11.82 & 0.22 \\
+traveltime & 2 & Math & 89 & 11.27 & 0.32 \\
+traveltime & 3 & Math & 16 & 11.00 & 0.77 \\
+traveltime & 4 & Math & 7 & 10.00 & 0.69 \\
+Fedu & 0 & Portuguese & 2 & 14.50 & 3.50 \\
+Fedu & 1 & Portuguese & 63 & 12.17 & 0.36 \\
+Fedu & 2 & Portuguese & 94 & 12.76 & 0.26 \\
+Fedu & 3 & Portuguese & 93 & 12.71 & 0.26 \\
+Fedu & 4 & Portuguese & 88 & 13.42 & 0.25 \\
+Medu & 0 & Portuguese & 3 & 12.33 & 1.33 \\
+Medu & 1 & Portuguese & 43 & 12.23 & 0.39 \\
+Medu & 2 & Portuguese & 83 & 12.29 & 0.25 \\
+Medu & 3 & Portuguese & 86 & 12.65 & 0.33 \\
+Medu & 4 & Portuguese & 125 & 13.50 & 0.20 \\
+health & 1 & Portuguese & 44 & 13.43 & 0.43 \\
+health & 2 & Portuguese & 37 & 13.62 & 0.39 \\
+health & 3 & Portuguese & 73 & 12.85 & 0.28 \\
+health & 4 & Portuguese & 55 & 12.95 & 0.30 \\
+health & 5 & Portuguese & 131 & 12.31 & 0.23 \\
+internet & no & Portuguese & 50 & 12.54 & 0.36 \\
+internet & yes & Portuguese & 290 & 12.87 & 0.15 \\
+sex & F & Portuguese & 174 & 13.31 & 0.17 \\
+sex & M & Portuguese & 166 & 12.30 & 0.21 \\
+traveltime & 1 & Portuguese & 230 & 12.91 & 0.18 \\
+traveltime & 2 & Portuguese & 87 & 12.84 & 0.26 \\
+traveltime & 3 & Portuguese & 16 & 12.00 & 0.50 \\
+traveltime & 4 & Portuguese & 7 & 11.29 & 0.92 \\
+\end{longtable}
+}
+
+\section{6. Controllable Factors}\label{controllable-factors}
+
+We examine how academic behavior, educational aspirations, and lifestyle
+choices are associated with final grades.
+
+\subsection{6.1 Selected controllable
+factors}\label{selected-controllable-factors}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{ con\_summary }\OtherTok{\textless{}{-}} \FunctionTok{summarize\_factors}\NormalTok{(con\_vars)}
+
+\FunctionTok{ggplot}\NormalTok{(}
+\NormalTok{  con\_summary,}
+  \FunctionTok{aes}\NormalTok{(Mean, Category, }\AttributeTok{color =}\NormalTok{ Subject)}
+\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_pointrange}\NormalTok{(}
+    \FunctionTok{aes}\NormalTok{(}
+      \AttributeTok{xmin =}\NormalTok{ Mean }\SpecialCharTok{{-}}\NormalTok{ CI,}
+      \AttributeTok{xmax =}\NormalTok{ Mean }\SpecialCharTok{+}\NormalTok{ CI}
+\NormalTok{    ),}
+    \AttributeTok{orientation =} \StringTok{"y"}\NormalTok{,}
+    \AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.5}\NormalTok{)}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}
+    \SpecialCharTok{\textasciitilde{}}\NormalTok{Factor,}
+    \AttributeTok{scales =} \StringTok{"free\_y"}\NormalTok{,}
+    \AttributeTok{ncol =} \DecValTok{3}\NormalTok{,}
+    \AttributeTok{labeller =} \FunctionTok{as\_labeller}\NormalTok{(}\FunctionTok{c}\NormalTok{(}
+      \AttributeTok{studytime =} \StringTok{"Study Time (1 = \textless{}2 hrs, 4 = \textgreater{}10 hrs)"}\NormalTok{,}
+      \AttributeTok{failures =} \StringTok{"Past Failures"}\NormalTok{,}
+      \AttributeTok{higher =} \StringTok{"Higher Education"}\NormalTok{,}
+      \AttributeTok{romantic =} \StringTok{"Romantic Relationship"}\NormalTok{,}
+      \AttributeTok{Dalc =} \StringTok{"Weekday Alcohol Use (1{-}5)"}\NormalTok{,}
+      \AttributeTok{Walc =} \StringTok{"Weekend Alcohol Use (1{-}5)"}
+\NormalTok{    ))}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{scale\_color\_manual}\NormalTok{(}\AttributeTok{values =}\NormalTok{ subject\_colors) }\SpecialCharTok{+}
+  \FunctionTok{coord\_cartesian}\NormalTok{(}\AttributeTok{xlim =} \FunctionTok{c}\NormalTok{(}\DecValTok{0}\NormalTok{, }\DecValTok{20}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Controllable Factors and Final Grades"}\NormalTok{,}
+    \AttributeTok{subtitle =} \StringTok{"Mean grades with 95\% confidence intervals"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"Mean Final Grade"}\NormalTok{,}
+    \AttributeTok{y =} \ConstantTok{NULL}\NormalTok{,}
+    \AttributeTok{color =} \ConstantTok{NULL}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/controllable-overview-1.pdf}}
+
+The confidence intervals describe uncertainty in individual group means,
+rather than paired differences between subjects.
+
+Past failures may reflect both student choices and circumstances. We
+include them in the controllable category while recognizing this
+limitation.
+
+\subsection{6.2 Summary of controllable
+factors}\label{summary-of-controllable-factors}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{con\_summary }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{select}\NormalTok{(}
+\NormalTok{    Factor,}
+\NormalTok{    Category,}
+\NormalTok{    Subject,}
+\NormalTok{    n,}
+\NormalTok{    Mean,}
+\NormalTok{    SE}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{kable}\NormalTok{(}\AttributeTok{digits =} \DecValTok{2}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllrrr@{}}
+\toprule\noalign{}
+Factor & Category & Subject & n & Mean & SE \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Dalc & 1 & Math & 240 & 11.90 & 0.22 \\
+Dalc & 2 & Math & 62 & 10.82 & 0.40 \\
+Dalc & 3 & Math & 23 & 11.17 & 0.56 \\
+Dalc & 4 & Math & 6 & 10.67 & 0.92 \\
+Dalc & 5 & Math & 9 & 10.67 & 0.90 \\
+Walc & 1 & Math & 126 & 12.22 & 0.32 \\
+Walc & 2 & Math & 72 & 11.82 & 0.36 \\
+Walc & 3 & Math & 71 & 11.35 & 0.36 \\
+Walc & 4 & Math & 46 & 10.28 & 0.40 \\
+Walc & 5 & Math & 25 & 11.00 & 0.62 \\
+failures & 0 & Math & 295 & 11.98 & 0.19 \\
+failures & 1 & Math & 27 & 9.78 & 0.52 \\
+failures & 2 & Math & 7 & 7.57 & 0.84 \\
+failures & 3 & Math & 11 & 8.55 & 0.51 \\
+higher & no & Math & 11 & 9.00 & 0.43 \\
+higher & yes & Math & 329 & 11.69 & 0.18 \\
+romantic & no & Math & 241 & 11.72 & 0.22 \\
+romantic & yes & Math & 99 & 11.32 & 0.30 \\
+studytime & 1 & Math & 88 & 11.68 & 0.35 \\
+studytime & 2 & Math & 172 & 11.09 & 0.24 \\
+studytime & 3 & Math & 56 & 12.59 & 0.42 \\
+studytime & 4 & Math & 24 & 12.67 & 0.73 \\
+Dalc & 1 & Portuguese & 238 & 13.24 & 0.15 \\
+Dalc & 2 & Portuguese & 64 & 12.27 & 0.33 \\
+Dalc & 3 & Portuguese & 23 & 11.43 & 0.46 \\
+Dalc & 4 & Portuguese & 6 & 10.00 & 1.83 \\
+Dalc & 5 & Portuguese & 9 & 11.11 & 1.17 \\
+Walc & 1 & Portuguese & 125 & 13.34 & 0.22 \\
+Walc & 2 & Portuguese & 73 & 13.14 & 0.29 \\
+Walc & 3 & Portuguese & 71 & 12.85 & 0.26 \\
+Walc & 4 & Portuguese & 46 & 11.54 & 0.41 \\
+Walc & 5 & Portuguese & 25 & 11.52 & 0.63 \\
+failures & 0 & Portuguese & 316 & 13.04 & 0.14 \\
+failures & 1 & Portuguese & 14 & 10.14 & 0.86 \\
+failures & 2 & Portuguese & 4 & 10.50 & 1.85 \\
+failures & 3 & Portuguese & 6 & 8.83 & 0.95 \\
+higher & no & Portuguese & 11 & 8.64 & 0.61 \\
+higher & yes & Portuguese & 329 & 12.96 & 0.14 \\
+romantic & no & Portuguese & 239 & 12.81 & 0.16 \\
+romantic & yes & Portuguese & 101 & 12.84 & 0.29 \\
+studytime & 1 & Portuguese & 87 & 11.77 & 0.27 \\
+studytime & 2 & Portuguese & 172 & 12.86 & 0.19 \\
+studytime & 3 & Portuguese & 57 & 13.98 & 0.29 \\
+studytime & 4 & Portuguese & 24 & 13.54 & 0.60 \\
+\end{longtable}
+}
+
+\section{7. Relationships Between
+Features}\label{relationships-between-features}
+
+Situational and controllable factors may not be independent. Students'
+circumstances may be associated with their academic behaviors and
+educational aspirations.
+
+\subsection{7.1 Correlation between selected
+predictors}\label{correlation-between-selected-predictors}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{pred }\OtherTok{\textless{}{-}}\NormalTok{ d32 }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{transmute}\NormalTok{(}
+    \AttributeTok{sex =} \FunctionTok{as.integer}\NormalTok{(sex }\SpecialCharTok{==} \StringTok{"F"}\NormalTok{),}
+\NormalTok{    Medu,}
+\NormalTok{    Fedu,}
+    \AttributeTok{traveltime =}\NormalTok{ traveltime.x,}
+    \AttributeTok{internet =} \FunctionTok{as.integer}\NormalTok{(internet }\SpecialCharTok{==} \StringTok{"yes"}\NormalTok{),}
+    \AttributeTok{health =}\NormalTok{ health.x,}
+    \AttributeTok{studytime =}\NormalTok{ studytime.x,}
+    \AttributeTok{failures =}\NormalTok{ failures.x,}
+    \AttributeTok{higher =} \FunctionTok{as.integer}\NormalTok{(higher.x }\SpecialCharTok{==} \StringTok{"yes"}\NormalTok{),}
+    \AttributeTok{romantic =} \FunctionTok{as.integer}\NormalTok{(romantic.x }\SpecialCharTok{==} \StringTok{"yes"}\NormalTok{),}
+    \AttributeTok{Dalc =}\NormalTok{ Dalc.x,}
+    \AttributeTok{Walc =}\NormalTok{ Walc.x,}
+\NormalTok{    Math,}
+\NormalTok{    Portuguese}
+\NormalTok{  )}
+
+\NormalTok{cor\_long }\OtherTok{\textless{}{-}} \FunctionTok{cor}\NormalTok{(}
+\NormalTok{  pred,}
+  \AttributeTok{use =} \StringTok{"complete.obs"}
+\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{as.data.frame}\NormalTok{() }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{rownames\_to\_column}\NormalTok{(}\StringTok{"var1"}\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{pivot\_longer}\NormalTok{(}
+    \SpecialCharTok{{-}}\NormalTok{var1,}
+    \AttributeTok{names\_to =} \StringTok{"var2"}\NormalTok{,}
+    \AttributeTok{values\_to =} \StringTok{"r"}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}
+    \AttributeTok{var1 =} \FunctionTok{factor}\NormalTok{(}
+\NormalTok{      var1,}
+      \AttributeTok{levels =} \FunctionTok{names}\NormalTok{(pred)}
+\NormalTok{    ),}
+    \AttributeTok{var2 =} \FunctionTok{factor}\NormalTok{(}
+\NormalTok{      var2,}
+      \AttributeTok{levels =} \FunctionTok{rev}\NormalTok{(}\FunctionTok{names}\NormalTok{(pred))}
+\NormalTok{    )}
+\NormalTok{  )}
+
+\FunctionTok{ggplot}\NormalTok{(}
+\NormalTok{  cor\_long,}
+  \FunctionTok{aes}\NormalTok{(var1, var2, }\AttributeTok{fill =}\NormalTok{ r)}
+\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_tile}\NormalTok{(}\AttributeTok{color =} \StringTok{"white"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_text}\NormalTok{(}
+    \FunctionTok{aes}\NormalTok{(}\AttributeTok{label =} \FunctionTok{sprintf}\NormalTok{(}\StringTok{"\%.2f"}\NormalTok{, r)),}
+    \AttributeTok{size =} \FloatTok{2.8}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_gradient2}\NormalTok{(}
+    \AttributeTok{low =} \StringTok{"\#EF7900"}\NormalTok{,}
+    \AttributeTok{mid =} \StringTok{"white"}\NormalTok{,}
+    \AttributeTok{high =} \StringTok{"\#359F9B"}\NormalTok{,}
+    \AttributeTok{limits =} \FunctionTok{c}\NormalTok{(}\SpecialCharTok{{-}}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{)}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Correlations Among Selected Predictors"}\NormalTok{,}
+    \AttributeTok{subtitle =} \StringTok{"Math questionnaire predictors and both final grades"}\NormalTok{,}
+    \AttributeTok{x =} \ConstantTok{NULL}\NormalTok{,}
+    \AttributeTok{y =} \ConstantTok{NULL}\NormalTok{,}
+    \AttributeTok{fill =} \StringTok{"Correlation"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}
+    \AttributeTok{axis.text.x =} \FunctionTok{element\_text}\NormalTok{(}
+      \AttributeTok{angle =} \DecValTok{45}\NormalTok{,}
+      \AttributeTok{hjust =} \DecValTok{1}
+\NormalTok{    )}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/eda-corr-1.pdf}}
+
+The predictor values in this correlation matrix are taken from the Math
+questionnaire, while final grades are included for both subjects.
+Pearson correlations treat the ordinal scales as approximately equally
+spaced.
+
+\section{9. Individual Feature
+Significance}\label{individual-feature-significance}
+
+Before constructing multiple regression models, we examine the
+individual relationship between each selected explanatory variable and
+final grades.
+
+We fit a separate simple regression model for each explanatory variable
+in each subject.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{col\_for }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(var, subject) \{}
+
+\NormalTok{  suffix }\OtherTok{\textless{}{-}} \ControlFlowTok{if}\NormalTok{ (subject }\SpecialCharTok{==} \StringTok{"Math"}\NormalTok{) \{}
+    \StringTok{".x"}
+\NormalTok{  \} }\ControlFlowTok{else}\NormalTok{ \{}
+    \StringTok{".y"}
+\NormalTok{  \}}
+
+\NormalTok{  candidate }\OtherTok{\textless{}{-}} \FunctionTok{paste0}\NormalTok{(var, suffix)}
+
+  \ControlFlowTok{if}\NormalTok{ (candidate }\SpecialCharTok{\%in\%} \FunctionTok{names}\NormalTok{(d32)) \{}
+    \FunctionTok{return}\NormalTok{(candidate)}
+\NormalTok{  \}}
+
+  \FunctionTok{return}\NormalTok{(var)}
+\NormalTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{9.2 Individual regression
+tests}\label{individual-regression-tests}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{screen\_one }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(var, subject) \{}
+
+\NormalTok{  y }\OtherTok{\textless{}{-}}\NormalTok{ d32[[subject]]}
+\NormalTok{  x }\OtherTok{\textless{}{-}}\NormalTok{ d32[[}\FunctionTok{col\_for}\NormalTok{(var, subject)]]}
+
+  \ControlFlowTok{if}\NormalTok{ (}\FunctionTok{is.character}\NormalTok{(x)) \{}
+\NormalTok{    x }\OtherTok{\textless{}{-}} \FunctionTok{factor}\NormalTok{(x)}
+\NormalTok{  \}}
+
+\NormalTok{  model }\OtherTok{\textless{}{-}} \FunctionTok{lm}\NormalTok{(y }\SpecialCharTok{\textasciitilde{}}\NormalTok{ x)}
+
+\NormalTok{  s }\OtherTok{\textless{}{-}} \FunctionTok{summary}\NormalTok{(model)}
+
+\NormalTok{  f }\OtherTok{\textless{}{-}} \FunctionTok{unname}\NormalTok{(s}\SpecialCharTok{$}\NormalTok{fstatistic)}
+
+  \FunctionTok{tibble}\NormalTok{(}
+    \AttributeTok{variable =}\NormalTok{ var,}
+    \AttributeTok{subject =}\NormalTok{ subject,}
+
+    \AttributeTok{F =}\NormalTok{ f[}\DecValTok{1}\NormalTok{],}
+
+    \AttributeTok{p\_value =} \FunctionTok{pf}\NormalTok{(}
+\NormalTok{      f[}\DecValTok{1}\NormalTok{],}
+\NormalTok{      f[}\DecValTok{2}\NormalTok{],}
+\NormalTok{      f[}\DecValTok{3}\NormalTok{],}
+      \AttributeTok{lower.tail =} \ConstantTok{FALSE}
+\NormalTok{    ),}
+
+    \AttributeTok{R2 =}\NormalTok{ s}\SpecialCharTok{$}\NormalTok{r.squared}
+\NormalTok{  )}
+\NormalTok{\}}
+
+
+\CommentTok{\# Create combinations of variables and subjects}
+
+\NormalTok{screen }\OtherTok{\textless{}{-}} \FunctionTok{expand\_grid}\NormalTok{(}
+  \AttributeTok{subject =} \FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{),}
+  \AttributeTok{variable =} \FunctionTok{c}\NormalTok{(sit\_vars, con\_vars)}
+\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}
+    \AttributeTok{group =} \FunctionTok{ifelse}\NormalTok{(}
+\NormalTok{      variable }\SpecialCharTok{\%in\%}\NormalTok{ sit\_vars,}
+      \StringTok{"Situational"}\NormalTok{,}
+      \StringTok{"Controllable"}
+\NormalTok{    )}
+\NormalTok{  )}
+
+
+\CommentTok{\# Fit individual regression models}
+
+\NormalTok{screen }\OtherTok{\textless{}{-}}\NormalTok{ screen }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{left\_join}\NormalTok{(}
+    \FunctionTok{bind\_rows}\NormalTok{(}
+      \FunctionTok{map2}\NormalTok{(}
+\NormalTok{        screen}\SpecialCharTok{$}\NormalTok{variable,}
+\NormalTok{        screen}\SpecialCharTok{$}\NormalTok{subject,}
+\NormalTok{        screen\_one}
+\NormalTok{      )}
+\NormalTok{    ),}
+    \AttributeTok{by =} \FunctionTok{c}\NormalTok{(}\StringTok{"variable"}\NormalTok{, }\StringTok{"subject"}\NormalTok{)}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(subject) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}
+
+    \AttributeTok{significant =}\NormalTok{ p\_value }\SpecialCharTok{\textless{}} \FloatTok{0.05}\NormalTok{,}
+
+    \AttributeTok{adjusted\_p =} \FunctionTok{p.adjust}\NormalTok{(}
+\NormalTok{      p\_value,}
+      \AttributeTok{method =} \StringTok{"BH"}
+\NormalTok{    )}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{ungroup}\NormalTok{() }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{arrange}\NormalTok{(}
+\NormalTok{    subject,}
+\NormalTok{    group,}
+\NormalTok{    p\_value}
+\NormalTok{  )}
+
+
+\CommentTok{\# Display results}
+
+\FunctionTok{kable}\NormalTok{(}
+\NormalTok{  screen,}
+  \AttributeTok{digits =} \DecValTok{4}\NormalTok{,}
+  \AttributeTok{caption =} \StringTok{"Individual Feature Significance"}
+\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1358}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1358}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1605}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0988}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0988}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0864}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1481}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1358}}@{}}
+\caption{Individual Feature Significance}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+subject
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+variable
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+F
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+R2
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+significant
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+adjusted\_p
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+subject
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+variable
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+F
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+R2
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+significant
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+adjusted\_p
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & failures & Controllable & 31.6157 & 0.0000 & 0.0855 & TRUE &
+0.0000 \\
+Math & Walc & Controllable & 11.7010 & 0.0007 & 0.0335 & TRUE &
+0.0028 \\
+Math & higher & Controllable & 7.3490 & 0.0071 & 0.0213 & TRUE &
+0.0141 \\
+Math & Dalc & Controllable & 4.8548 & 0.0282 & 0.0142 & TRUE & 0.0484 \\
+Math & studytime & Controllable & 3.8974 & 0.0492 & 0.0114 & TRUE &
+0.0656 \\
+Math & romantic & Controllable & 1.0235 & 0.3124 & 0.0030 & FALSE &
+0.3124 \\
+Math & Medu & Situational & 13.5625 & 0.0003 & 0.0386 & TRUE & 0.0016 \\
+Math & Fedu & Situational & 8.6587 & 0.0035 & 0.0250 & TRUE & 0.0104 \\
+Math & sex & Situational & 7.5401 & 0.0064 & 0.0218 & TRUE & 0.0141 \\
+Math & traveltime & Situational & 4.1175 & 0.0432 & 0.0120 & TRUE &
+0.0648 \\
+Math & internet & Situational & 3.3894 & 0.0665 & 0.0099 & FALSE &
+0.0798 \\
+Math & health & Situational & 1.8952 & 0.1695 & 0.0056 & FALSE &
+0.1849 \\
+Portuguese & failures & Controllable & 33.8944 & 0.0000 & 0.0911 & TRUE
+& 0.0000 \\
+Portuguese & higher & Controllable & 32.6420 & 0.0000 & 0.0881 & TRUE &
+0.0000 \\
+Portuguese & Dalc & Controllable & 26.1580 & 0.0000 & 0.0718 & TRUE &
+0.0000 \\
+Portuguese & studytime & Controllable & 24.8699 & 0.0000 & 0.0685 & TRUE
+& 0.0000 \\
+Portuguese & Walc & Controllable & 21.7748 & 0.0000 & 0.0605 & TRUE &
+0.0000 \\
+Portuguese & romantic & Controllable & 0.0123 & 0.9116 & 0.0000 & FALSE
+& 0.9116 \\
+Portuguese & sex & Situational & 13.4742 & 0.0003 & 0.0383 & TRUE &
+0.0006 \\
+Portuguese & Medu & Situational & 13.1154 & 0.0003 & 0.0374 & TRUE &
+0.0006 \\
+Portuguese & health & Situational & 9.8486 & 0.0018 & 0.0283 & TRUE &
+0.0028 \\
+Portuguese & Fedu & Situational & 6.4986 & 0.0112 & 0.0189 & TRUE &
+0.0150 \\
+Portuguese & traveltime & Situational & 3.0827 & 0.0800 & 0.0090 & FALSE
+& 0.0960 \\
+Portuguese & internet & Situational & 0.6782 & 0.4108 & 0.0020 & FALSE &
+0.4481 \\
+\end{longtable}
+
+The p-value measures evidence against the null hypothesis of no
+association in the individual regression model.
+
+R-squared measures the proportion of variation in final grades explained
+by that variable.
+
+Because we conduct multiple tests, we also report adjusted p-values.
+
+\subsection{9.3 Visualize individual feature
+significance}\label{visualize-individual-feature-significance}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(}
+\NormalTok{  screen,}
+  \FunctionTok{aes}\NormalTok{(}
+    \AttributeTok{x =} \SpecialCharTok{{-}}\FunctionTok{log10}\NormalTok{(p\_value),}
+    \AttributeTok{y =} \FunctionTok{reorder}\NormalTok{(variable, }\SpecialCharTok{{-}}\FunctionTok{log10}\NormalTok{(p\_value)),}
+    \AttributeTok{fill =}\NormalTok{ group}
+\NormalTok{  )}
+\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_col}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.7}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_vline}\NormalTok{(}
+    \AttributeTok{xintercept =} \SpecialCharTok{{-}}\FunctionTok{log10}\NormalTok{(}\FloatTok{0.05}\NormalTok{),}
+    \AttributeTok{linetype =} \StringTok{"dashed"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{subject) }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_manual}\NormalTok{(}\AttributeTok{values =}\NormalTok{ group\_colors) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Individual Feature Significance by Subject"}\NormalTok{,}
+    \AttributeTok{subtitle =} \StringTok{"Dashed line represents unadjusted p = 0.05"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"{-}log10(p{-}value)"}\NormalTok{,}
+    \AttributeTok{y =} \ConstantTok{NULL}\NormalTok{,}
+    \AttributeTok{fill =} \StringTok{"Factor Type"}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/significance-plot-1.pdf}}
+
+Variables beyond the dashed line have an unadjusted p-value below 0.05.
+
+\subsection{9.4 Compare explanatory
+power}\label{compare-explanatory-power}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(}
+\NormalTok{  screen,}
+  \FunctionTok{aes}\NormalTok{(}
+    \AttributeTok{x =}\NormalTok{ R2,}
+    \AttributeTok{y =} \FunctionTok{reorder}\NormalTok{(variable, R2),}
+    \AttributeTok{color =}\NormalTok{ subject}
+\NormalTok{  )}
+\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_line}\NormalTok{(}
+    \FunctionTok{aes}\NormalTok{(}\AttributeTok{group =}\NormalTok{ variable),}
+    \AttributeTok{color =} \StringTok{"grey70"}\NormalTok{,}
+    \AttributeTok{linewidth =} \DecValTok{1}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{size =} \FloatTok{3.5}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{facet\_grid}\NormalTok{(}
+\NormalTok{    group }\SpecialCharTok{\textasciitilde{}}\NormalTok{ .,}
+    \AttributeTok{scales =} \StringTok{"free\_y"}\NormalTok{,}
+    \AttributeTok{space =} \StringTok{"free\_y"}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{scale\_color\_manual}\NormalTok{(}\AttributeTok{values =}\NormalTok{ subject\_colors) }\SpecialCharTok{+}
+  \FunctionTok{scale\_x\_continuous}\NormalTok{(}
+    \AttributeTok{labels =}\NormalTok{ scales}\SpecialCharTok{::}\FunctionTok{label\_percent}\NormalTok{()}
+\NormalTok{  ) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}
+    \AttributeTok{title =} \StringTok{"Explanatory Power of Individual Factors"}\NormalTok{,}
+    \AttributeTok{subtitle =} \StringTok{"Proportion of grade variation explained by each predictor"}\NormalTok{,}
+    \AttributeTok{x =} \StringTok{"R{-}squared"}\NormalTok{,}
+    \AttributeTok{y =} \ConstantTok{NULL}\NormalTok{,}
+    \AttributeTok{color =} \StringTok{"Subject"}
+\NormalTok{  )}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/individual-r2-1.pdf}}
+
+This visualization compares the explanatory power of each selected
+variable across Math and Portuguese.
+
+\subsection{9.5 Select the top five
+features}\label{select-the-top-five-features}
+
+We select the five variables with the smallest individual p-values from
+each factor group for each subject.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{top5 }\OtherTok{\textless{}{-}}\NormalTok{ screen }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(subject, group) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{slice\_min}\NormalTok{(}
+    \AttributeTok{order\_by =}\NormalTok{ p\_value,}
+    \AttributeTok{n =} \DecValTok{5}\NormalTok{,}
+    \AttributeTok{with\_ties =} \ConstantTok{FALSE}
+\NormalTok{  ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{ungroup}\NormalTok{()}
+
+\FunctionTok{kable}\NormalTok{(}
+\NormalTok{  top5 }\SpecialCharTok{\%\textgreater{}\%}
+    \FunctionTok{select}\NormalTok{(}
+\NormalTok{      subject,}
+\NormalTok{      group,}
+\NormalTok{      variable,}
+\NormalTok{      p\_value,}
+\NormalTok{      adjusted\_p,}
+\NormalTok{      R2}
+\NormalTok{    ),}
+  \AttributeTok{digits =} \DecValTok{4}\NormalTok{,}
+  \AttributeTok{caption =} \StringTok{"Top Five Features per Group and Subject"}
+\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}lllrrr@{}}
+\caption{Top Five Features per Group and Subject}\tabularnewline
+\toprule\noalign{}
+subject & group & variable & p\_value & adjusted\_p & R2 \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+subject & group & variable & p\_value & adjusted\_p & R2 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & Controllable & failures & 0.0000 & 0.0000 & 0.0855 \\
+Math & Controllable & Walc & 0.0007 & 0.0028 & 0.0335 \\
+Math & Controllable & higher & 0.0071 & 0.0141 & 0.0213 \\
+Math & Controllable & Dalc & 0.0282 & 0.0484 & 0.0142 \\
+Math & Controllable & studytime & 0.0492 & 0.0656 & 0.0114 \\
+Math & Situational & Medu & 0.0003 & 0.0016 & 0.0386 \\
+Math & Situational & Fedu & 0.0035 & 0.0104 & 0.0250 \\
+Math & Situational & sex & 0.0064 & 0.0141 & 0.0218 \\
+Math & Situational & traveltime & 0.0432 & 0.0648 & 0.0120 \\
+Math & Situational & internet & 0.0665 & 0.0798 & 0.0099 \\
+Portuguese & Controllable & failures & 0.0000 & 0.0000 & 0.0911 \\
+Portuguese & Controllable & higher & 0.0000 & 0.0000 & 0.0881 \\
+Portuguese & Controllable & Dalc & 0.0000 & 0.0000 & 0.0718 \\
+Portuguese & Controllable & studytime & 0.0000 & 0.0000 & 0.0685 \\
+Portuguese & Controllable & Walc & 0.0000 & 0.0000 & 0.0605 \\
+Portuguese & Situational & sex & 0.0003 & 0.0006 & 0.0383 \\
+Portuguese & Situational & Medu & 0.0003 & 0.0006 & 0.0374 \\
+Portuguese & Situational & health & 0.0018 & 0.0028 & 0.0283 \\
+Portuguese & Situational & Fedu & 0.0112 & 0.0150 & 0.0189 \\
+Portuguese & Situational & traveltime & 0.0800 & 0.0960 & 0.0090 \\
+\end{longtable}
+
+Selecting five predictors from each group provides a more balanced
+number of variables, although categorical predictors may introduce
+different numbers of regression parameters.
+
+Because feature selection and model evaluation use the same dataset, the
+results should be interpreted as exploratory.
+
+\section{10. Multiple Regression}\label{multiple-regression}
+
+\subsection{10.1 Model}\label{model}
+
+For each subject we fit a multiple linear regression of final grade on
+the five selected situational factors and the five selected controllable
+factors:
+
+\[
+G3_i = \beta_0 + \sum_{j=1}^{5} \beta_j S_{ij} + \sum_{k=1}^{5} \gamma_k C_{ik} + \varepsilon_i,
+\qquad \varepsilon_i \sim N(0, \sigma^2)
+\]
+
+where \(G3_i\) is student \(i\)'s final grade, \(S_{ij}\) are the
+situational factors, \(C_{ik}\) are the controllable factors, and
+\(\varepsilon_i\) is random error.
+
+Each coefficient estimates the change in final grade for a one-unit
+change in that factor, holding the other nine constant. To compare the
+two groups as a whole, we also fit each group on its own and compare:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Adjusted R²} of the situational-only and controllable-only
+  models: how much of the variation in grades each group explains on its
+  own. All 12 candidate variables are either numeric or yes/no, so each
+  group has exactly five coefficients and the comparison is fair.
+\item
+  \textbf{Partial F-tests:} whether a group still improves the model
+  once the other group is already in it.
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \(H_0: \gamma_1 = \dots = \gamma_5 = 0\) (controllable factors add
+    nothing beyond situational factors)
+  \item
+    \(H_0: \beta_1 = \dots = \beta_5 = 0\) (situational factors add
+    nothing beyond controllable factors)
+  \end{itemize}
+\item
+  \textbf{A bootstrap interval} for the difference in R² between the two
+  groups, to see whether the gap is larger than chance and whether it
+  differs by subject.
+\end{enumerate}
+
+\subsection{10.2 Fit the models}\label{fit-the-models}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{pick }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(subj, grp) \{}
+\NormalTok{  top5 }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{filter}\NormalTok{(subject }\SpecialCharTok{==}\NormalTok{ subj, group }\SpecialCharTok{==}\NormalTok{ grp) }\SpecialCharTok{\%\textgreater{}\%} \FunctionTok{pull}\NormalTok{(variable)}
+\NormalTok{\}}
+
+\NormalTok{fit\_group }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(vars, subj) \{}
+  \FunctionTok{lm}\NormalTok{(}\FunctionTok{reformulate}\NormalTok{(}\FunctionTok{sapply}\NormalTok{(vars, col\_for, }\AttributeTok{subject =}\NormalTok{ subj), }\AttributeTok{response =}\NormalTok{ subj),}
+     \AttributeTok{data =}\NormalTok{ d32)}
+\NormalTok{\}}
+
+\NormalTok{models }\OtherTok{\textless{}{-}} \FunctionTok{list}\NormalTok{()}
+\ControlFlowTok{for}\NormalTok{ (subj }\ControlFlowTok{in} \FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{)) \{}
+\NormalTok{  sit }\OtherTok{\textless{}{-}} \FunctionTok{pick}\NormalTok{(subj, }\StringTok{"Situational"}\NormalTok{)}
+\NormalTok{  con }\OtherTok{\textless{}{-}} \FunctionTok{pick}\NormalTok{(subj, }\StringTok{"Controllable"}\NormalTok{)}
+\NormalTok{  models[[subj]] }\OtherTok{\textless{}{-}} \FunctionTok{list}\NormalTok{(}
+    \AttributeTok{situational  =} \FunctionTok{fit\_group}\NormalTok{(sit, subj),}
+    \AttributeTok{controllable =} \FunctionTok{fit\_group}\NormalTok{(con, subj),}
+    \AttributeTok{full         =} \FunctionTok{fit\_group}\NormalTok{(}\FunctionTok{c}\NormalTok{(sit, con), subj)}
+\NormalTok{  )}
+\NormalTok{\}}
+
+\CommentTok{\# Variables used in each subject\textquotesingle{}s model}
+\NormalTok{top5 }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(subject, group) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{summarise}\NormalTok{(}\AttributeTok{variables =} \FunctionTok{paste}\NormalTok{(variable, }\AttributeTok{collapse =} \StringTok{", "}\NormalTok{), }\AttributeTok{.groups =} \StringTok{"drop"}\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{kable}\NormalTok{(}\AttributeTok{caption =} \StringTok{"Selected variables"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}lll@{}}
+\caption{Selected variables}\tabularnewline
+\toprule\noalign{}
+subject & group & variables \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+subject & group & variables \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & Controllable & failures, Walc, higher, Dalc, studytime \\
+Math & Situational & Medu, Fedu, sex, traveltime, internet \\
+Portuguese & Controllable & failures, higher, Dalc, studytime, Walc \\
+Portuguese & Situational & sex, Medu, health, Fedu, traveltime \\
+\end{longtable}
+
+\subsection{10.3 Compare the two groups}\label{compare-the-two-groups}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{fit\_stats }\OtherTok{\textless{}{-}} \FunctionTok{map\_dfr}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{), }\ControlFlowTok{function}\NormalTok{(subj) \{}
+  \FunctionTok{map\_dfr}\NormalTok{(}\FunctionTok{names}\NormalTok{(models[[subj]]), }\ControlFlowTok{function}\NormalTok{(m) \{}
+\NormalTok{    s }\OtherTok{\textless{}{-}} \FunctionTok{summary}\NormalTok{(models[[subj]][[m]])}
+    \FunctionTok{tibble}\NormalTok{(}\AttributeTok{Subject =}\NormalTok{ subj, }\AttributeTok{Model =}\NormalTok{ m,}
+           \AttributeTok{Coefficients =} \FunctionTok{length}\NormalTok{(}\FunctionTok{coef}\NormalTok{(models[[subj]][[m]])) }\SpecialCharTok{{-}} \DecValTok{1}\NormalTok{,}
+           \AttributeTok{R2 =}\NormalTok{ s}\SpecialCharTok{$}\NormalTok{r.squared, }\AttributeTok{Adj\_R2 =}\NormalTok{ s}\SpecialCharTok{$}\NormalTok{adj.r.squared,}
+           \AttributeTok{Residual\_SE =}\NormalTok{ s}\SpecialCharTok{$}\NormalTok{sigma)}
+\NormalTok{  \})}
+\NormalTok{\})}
+
+\FunctionTok{kable}\NormalTok{(fit\_stats, }\AttributeTok{digits =} \DecValTok{3}\NormalTok{, }\AttributeTok{caption =} \StringTok{"Model fit by subject"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}llrrrr@{}}
+\caption{Model fit by subject}\tabularnewline
+\toprule\noalign{}
+Subject & Model & Coefficients & R2 & Adj\_R2 & Residual\_SE \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Subject & Model & Coefficients & R2 & Adj\_R2 & Residual\_SE \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & situational & 5 & 0.067 & 0.053 & 3.180 \\
+Math & controllable & 5 & 0.104 & 0.091 & 3.116 \\
+Math & full & 10 & 0.166 & 0.141 & 3.029 \\
+Portuguese & situational & 5 & 0.101 & 0.088 & 2.464 \\
+Portuguese & controllable & 5 & 0.208 & 0.196 & 2.313 \\
+Portuguese & full & 10 & 0.241 & 0.218 & 2.282 \\
+\end{longtable}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(fit\_stats }\SpecialCharTok{\%\textgreater{}\%}
+         \FunctionTok{mutate}\NormalTok{(}\AttributeTok{Model =} \FunctionTok{factor}\NormalTok{(Model, }\AttributeTok{levels =} \FunctionTok{c}\NormalTok{(}\StringTok{"situational"}\NormalTok{, }\StringTok{"controllable"}\NormalTok{, }\StringTok{"full"}\NormalTok{),}
+                               \AttributeTok{labels =} \FunctionTok{c}\NormalTok{(}\StringTok{"Situational only"}\NormalTok{, }\StringTok{"Controllable only"}\NormalTok{,}
+                                          \StringTok{"Full model"}\NormalTok{))),}
+       \FunctionTok{aes}\NormalTok{(Subject, Adj\_R2, }\AttributeTok{fill =}\NormalTok{ Model)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_col}\NormalTok{(}\AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.8}\NormalTok{), }\AttributeTok{width =} \FloatTok{0.7}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_text}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{label =} \FunctionTok{sprintf}\NormalTok{(}\StringTok{"\%.3f"}\NormalTok{, Adj\_R2)),}
+            \AttributeTok{position =} \FunctionTok{position\_dodge}\NormalTok{(}\AttributeTok{width =} \FloatTok{0.8}\NormalTok{), }\AttributeTok{vjust =} \SpecialCharTok{{-}}\FloatTok{0.4}\NormalTok{, }\AttributeTok{size =} \FloatTok{3.5}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(group\_colors[[}\StringTok{"Situational"}\NormalTok{]],}
+\NormalTok{                               group\_colors[[}\StringTok{"Controllable"}\NormalTok{]], }\StringTok{"grey60"}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Variation in final grade explained by each group of factors"}\NormalTok{,}
+       \AttributeTok{x =} \ConstantTok{NULL}\NormalTok{, }\AttributeTok{y =} \StringTok{"Adjusted R²"}\NormalTok{, }\AttributeTok{fill =} \ConstantTok{NULL}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/compare-groups-1.pdf}}
+
+\textbf{Partial F-tests}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{partial\_f }\OtherTok{\textless{}{-}} \FunctionTok{map\_dfr}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{), }\ControlFlowTok{function}\NormalTok{(subj) \{}
+\NormalTok{  m }\OtherTok{\textless{}{-}}\NormalTok{ models[[subj]]}
+\NormalTok{  a\_con }\OtherTok{\textless{}{-}} \FunctionTok{anova}\NormalTok{(m}\SpecialCharTok{$}\NormalTok{situational, m}\SpecialCharTok{$}\NormalTok{full)   }\CommentTok{\# does controllable add to situational?}
+\NormalTok{  a\_sit }\OtherTok{\textless{}{-}} \FunctionTok{anova}\NormalTok{(m}\SpecialCharTok{$}\NormalTok{controllable, m}\SpecialCharTok{$}\NormalTok{full)  }\CommentTok{\# does situational add to controllable?}
+  \FunctionTok{tibble}\NormalTok{(}
+    \AttributeTok{Subject =}\NormalTok{ subj,}
+    \AttributeTok{Test =} \FunctionTok{c}\NormalTok{(}\StringTok{"Controllable added to situational"}\NormalTok{, }\StringTok{"Situational added to controllable"}\NormalTok{),}
+    \AttributeTok{F =} \FunctionTok{c}\NormalTok{(a\_con}\SpecialCharTok{$}\NormalTok{F[}\DecValTok{2}\NormalTok{], a\_sit}\SpecialCharTok{$}\NormalTok{F[}\DecValTok{2}\NormalTok{]),}
+    \AttributeTok{df =} \FunctionTok{c}\NormalTok{(a\_con}\SpecialCharTok{$}\NormalTok{Df[}\DecValTok{2}\NormalTok{], a\_sit}\SpecialCharTok{$}\NormalTok{Df[}\DecValTok{2}\NormalTok{]),}
+    \AttributeTok{p\_value =} \FunctionTok{c}\NormalTok{(a\_con}\SpecialCharTok{$}\StringTok{\textasciigrave{}}\AttributeTok{Pr(\textgreater{}F)}\StringTok{\textasciigrave{}}\NormalTok{[}\DecValTok{2}\NormalTok{], a\_sit}\SpecialCharTok{$}\StringTok{\textasciigrave{}}\AttributeTok{Pr(\textgreater{}F)}\StringTok{\textasciigrave{}}\NormalTok{[}\DecValTok{2}\NormalTok{])}
+\NormalTok{  )}
+\NormalTok{\})}
+
+\FunctionTok{kable}\NormalTok{(partial\_f, }\AttributeTok{digits =} \DecValTok{4}\NormalTok{, }\AttributeTok{caption =} \StringTok{"Partial F{-}tests"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}llrrr@{}}
+\caption{Partial F-tests}\tabularnewline
+\toprule\noalign{}
+Subject & Test & F & df & p\_value \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Subject & Test & F & df & p\_value \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & Controllable added to situational & 7.8339 & 5 & 0.0000 \\
+Math & Situational added to controllable & 4.8896 & 5 & 0.0002 \\
+Portuguese & Controllable added to situational & 12.1141 & 5 & 0.0000 \\
+Portuguese & Situational added to controllable & 2.8772 & 5 & 0.0147 \\
+\end{longtable}
+
+\subsection{10.4 Full model coefficients}\label{full-model-coefficients}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{coef\_table }\OtherTok{\textless{}{-}} \FunctionTok{map\_dfr}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{), }\ControlFlowTok{function}\NormalTok{(subj) \{}
+\NormalTok{  m }\OtherTok{\textless{}{-}}\NormalTok{ models[[subj]]}\SpecialCharTok{$}\NormalTok{full}
+\NormalTok{  ci }\OtherTok{\textless{}{-}} \FunctionTok{confint}\NormalTok{(m)}
+\NormalTok{  s }\OtherTok{\textless{}{-}} \FunctionTok{summary}\NormalTok{(m)}\SpecialCharTok{$}\NormalTok{coefficients}
+  \FunctionTok{tibble}\NormalTok{(}\AttributeTok{Subject =}\NormalTok{ subj, }\AttributeTok{term =} \FunctionTok{rownames}\NormalTok{(s),}
+         \AttributeTok{estimate =}\NormalTok{ s[, }\DecValTok{1}\NormalTok{], }\AttributeTok{std\_error =}\NormalTok{ s[, }\DecValTok{2}\NormalTok{], }\AttributeTok{t =}\NormalTok{ s[, }\DecValTok{3}\NormalTok{], }\AttributeTok{p\_value =}\NormalTok{ s[, }\DecValTok{4}\NormalTok{],}
+         \AttributeTok{lower =}\NormalTok{ ci[, }\DecValTok{1}\NormalTok{], }\AttributeTok{upper =}\NormalTok{ ci[, }\DecValTok{2}\NormalTok{])}
+\NormalTok{\}) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{filter}\NormalTok{(term }\SpecialCharTok{!=} \StringTok{"(Intercept)"}\NormalTok{) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}
+    \CommentTok{\# Match each coefficient back to its variable and group}
+    \AttributeTok{variable =} \FunctionTok{map\_chr}\NormalTok{(term, }\ControlFlowTok{function}\NormalTok{(t) \{}
+      \FunctionTok{c}\NormalTok{(sit\_vars, con\_vars)[}\FunctionTok{startsWith}\NormalTok{(t, }\FunctionTok{c}\NormalTok{(sit\_vars, con\_vars))][}\DecValTok{1}\NormalTok{]}
+\NormalTok{    \}),}
+    \AttributeTok{group =} \FunctionTok{ifelse}\NormalTok{(variable }\SpecialCharTok{\%in\%}\NormalTok{ sit\_vars, }\StringTok{"Situational"}\NormalTok{, }\StringTok{"Controllable"}\NormalTok{),}
+    \AttributeTok{significant =}\NormalTok{ p\_value }\SpecialCharTok{\textless{}} \FloatTok{0.05}
+\NormalTok{  )}
+
+\NormalTok{coef\_table }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{select}\NormalTok{(Subject, group, term, estimate, std\_error, p\_value, lower, upper) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{kable}\NormalTok{(}\AttributeTok{digits =} \DecValTok{3}\NormalTok{, }\AttributeTok{caption =} \StringTok{"Full model coefficients with 95\% confidence intervals"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1410}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1667}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1154}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1282}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1026}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0897}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0897}}@{}}
+\caption{Full model coefficients with 95\% confidence
+intervals}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Subject
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+term
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+estimate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+std\_error
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lower
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+upper
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Subject
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+term
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+estimate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+std\_error
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p\_value
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+lower
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+upper
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & Situational & Medu & 0.279 & 0.200 & 0.166 & -0.116 & 0.673 \\
+Math & Situational & Fedu & 0.075 & 0.201 & 0.710 & -0.321 & 0.470 \\
+Math & Situational & sexM & 1.366 & 0.355 & 0.000 & 0.668 & 2.064 \\
+Math & Situational & traveltime.x & -0.110 & 0.255 & 0.667 & -0.611 &
+0.392 \\
+Math & Situational & internetyes & 0.515 & 0.477 & 0.281 & -0.423 &
+1.453 \\
+Math & Controllable & failures.x & -1.077 & 0.296 & 0.000 & -1.659 &
+-0.496 \\
+Math & Controllable & Walc.x & -0.402 & 0.173 & 0.021 & -0.743 &
+-0.062 \\
+Math & Controllable & higher.xyes & 0.639 & 1.033 & 0.536 & -1.393 &
+2.671 \\
+Math & Controllable & Dalc.x & -0.047 & 0.247 & 0.849 & -0.534 &
+0.439 \\
+Math & Controllable & studytime.x & 0.285 & 0.212 & 0.179 & -0.132 &
+0.702 \\
+Portuguese & Situational & sexM & -0.347 & 0.267 & 0.196 & -0.873 &
+0.179 \\
+Portuguese & Situational & Medu & 0.311 & 0.150 & 0.040 & 0.015 &
+0.607 \\
+Portuguese & Situational & health.y & -0.194 & 0.089 & 0.029 & -0.369 &
+-0.020 \\
+Portuguese & Situational & Fedu & 0.029 & 0.150 & 0.846 & -0.266 &
+0.325 \\
+Portuguese & Situational & traveltime.y & 0.030 & 0.192 & 0.874 & -0.347
+& 0.407 \\
+Portuguese & Controllable & failures.y & -0.769 & 0.280 & 0.006 & -1.319
+& -0.219 \\
+Portuguese & Controllable & higher.yyes & 2.653 & 0.743 & 0.000 & 1.191
+& 4.116 \\
+Portuguese & Controllable & Dalc.y & -0.412 & 0.186 & 0.028 & -0.778 &
+-0.045 \\
+Portuguese & Controllable & studytime.y & 0.425 & 0.159 & 0.008 & 0.113
+& 0.738 \\
+Portuguese & Controllable & Walc.y & -0.093 & 0.129 & 0.473 & -0.348 &
+0.162 \\
+\end{longtable}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(coef\_table, }\FunctionTok{aes}\NormalTok{(estimate, }\FunctionTok{reorder}\NormalTok{(variable, estimate), }\AttributeTok{color =}\NormalTok{ group)) }\SpecialCharTok{+}
   \FunctionTok{geom\_vline}\NormalTok{(}\AttributeTok{xintercept =} \DecValTok{0}\NormalTok{, }\AttributeTok{linetype =} \StringTok{"dashed"}\NormalTok{, }\AttributeTok{color =} \StringTok{"grey60"}\NormalTok{) }\SpecialCharTok{+}
   \FunctionTok{geom\_errorbarh}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{xmin =}\NormalTok{ lower, }\AttributeTok{xmax =}\NormalTok{ upper), }\AttributeTok{height =} \FloatTok{0.2}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{size =} \FloatTok{2.5}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ subject) }\SpecialCharTok{+}
-  \FunctionTok{scale\_color\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(}\AttributeTok{Situational =} \StringTok{"\#E69F00"}\NormalTok{, }\AttributeTok{Controllable =} \StringTok{"\#0072B2"}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_point}\NormalTok{(}\FunctionTok{aes}\NormalTok{(}\AttributeTok{shape =}\NormalTok{ significant), }\AttributeTok{size =} \DecValTok{3}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{scale\_shape\_manual}\NormalTok{(}\AttributeTok{values =} \FunctionTok{c}\NormalTok{(}\StringTok{\textasciigrave{}}\AttributeTok{TRUE}\StringTok{\textasciigrave{}} \OtherTok{=} \DecValTok{16}\NormalTok{, }\StringTok{\textasciigrave{}}\AttributeTok{FALSE}\StringTok{\textasciigrave{}} \OtherTok{=} \DecValTok{1}\NormalTok{),}
+                     \AttributeTok{labels =} \FunctionTok{c}\NormalTok{(}\StringTok{\textasciigrave{}}\AttributeTok{TRUE}\StringTok{\textasciigrave{}} \OtherTok{=} \StringTok{"p \textless{} 0.05"}\NormalTok{, }\StringTok{\textasciigrave{}}\AttributeTok{FALSE}\StringTok{\textasciigrave{}} \OtherTok{=} \StringTok{"p \textgreater{}= 0.05"}\NormalTok{)) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ Subject) }\SpecialCharTok{+}
+  \FunctionTok{scale\_color\_manual}\NormalTok{(}\AttributeTok{values =}\NormalTok{ group\_colors) }\SpecialCharTok{+}
   \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Estimated effect on final grade (full model, 95\% CI)"}\NormalTok{,}
-       \AttributeTok{x =} \StringTok{"Change in G3 per one{-}unit increase"}\NormalTok{, }\AttributeTok{y =} \ConstantTok{NULL}\NormalTok{, }\AttributeTok{color =} \ConstantTok{NULL}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{theme\_minimal}\NormalTok{(}\AttributeTok{base\_size =} \DecValTok{12}\NormalTok{) }\SpecialCharTok{+}
-  \FunctionTok{theme}\NormalTok{(}\AttributeTok{legend.position =} \StringTok{"bottom"}\NormalTok{)}
+       \AttributeTok{subtitle =} \StringTok{"Each effect holds the other nine factors constant"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"Change in final grade per one{-}unit increase (or yes vs no)"}\NormalTok{,}
+       \AttributeTok{y =} \ConstantTok{NULL}\NormalTok{, }\AttributeTok{color =} \ConstantTok{NULL}\NormalTok{, }\AttributeTok{shape =} \ConstantTok{NULL}\NormalTok{)}
 \end{Highlighting}
 \end{Shaded}
 
-\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/plots_sit_vs_con-2.pdf}}
-\#\# How the comparison works: * R² of each single-group model shows how
-much each group explains on its own. Controllable factors explain more
-in both subjects: 0.111 vs.~0.065 in Math, and 0.252 vs.~0.092 in
-Portuguese. * Partial F-tests (anova(reduced, full)) ask: once one group
-is already in the model, does adding the other group significantly
-improve it? Both groups add something in both subjects. Controllable
-factors add much more, though: F = 5.9 in Math and 29.6 in Portuguese,
-compared with F = 2.8 and 6.1 for situational factors.
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/coefficients-1.pdf}}
+
+\subsection{10.5 Is the difference between groups real, and does it
+differ by
+subject?}\label{is-the-difference-between-groups-real-and-does-it-differ-by-subject}
+
+We resample students with replacement 1,000 times, refit the
+situational-only and controllable-only models each time, and record
+R²(controllable) − R²(situational). The middle 95\% of these differences
+is a bootstrap confidence interval. If it excludes 0, controllable
+factors explain significantly more than situational factors.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{set.seed}\NormalTok{(}\DecValTok{2026}\NormalTok{)}
+\NormalTok{n\_boot }\OtherTok{\textless{}{-}} \DecValTok{1000}
+
+\NormalTok{boot\_diff }\OtherTok{\textless{}{-}} \FunctionTok{map\_dfr}\NormalTok{(}\FunctionTok{c}\NormalTok{(}\StringTok{"Math"}\NormalTok{, }\StringTok{"Portuguese"}\NormalTok{), }\ControlFlowTok{function}\NormalTok{(subj) \{}
+\NormalTok{  sit }\OtherTok{\textless{}{-}} \FunctionTok{sapply}\NormalTok{(}\FunctionTok{pick}\NormalTok{(subj, }\StringTok{"Situational"}\NormalTok{), col\_for, }\AttributeTok{subject =}\NormalTok{ subj)}
+\NormalTok{  con }\OtherTok{\textless{}{-}} \FunctionTok{sapply}\NormalTok{(}\FunctionTok{pick}\NormalTok{(subj, }\StringTok{"Controllable"}\NormalTok{), col\_for, }\AttributeTok{subject =}\NormalTok{ subj)}
+\NormalTok{  f\_sit }\OtherTok{\textless{}{-}} \FunctionTok{reformulate}\NormalTok{(sit, }\AttributeTok{response =}\NormalTok{ subj)}
+\NormalTok{  f\_con }\OtherTok{\textless{}{-}} \FunctionTok{reformulate}\NormalTok{(con, }\AttributeTok{response =}\NormalTok{ subj)}
+
+\NormalTok{  diffs }\OtherTok{\textless{}{-}} \FunctionTok{replicate}\NormalTok{(n\_boot, \{}
+\NormalTok{    b }\OtherTok{\textless{}{-}}\NormalTok{ d32[}\FunctionTok{sample}\NormalTok{(}\FunctionTok{nrow}\NormalTok{(d32), }\AttributeTok{replace =} \ConstantTok{TRUE}\NormalTok{), ]}
+    \FunctionTok{summary}\NormalTok{(}\FunctionTok{lm}\NormalTok{(f\_con, }\AttributeTok{data =}\NormalTok{ b))}\SpecialCharTok{$}\NormalTok{r.squared }\SpecialCharTok{{-}} \FunctionTok{summary}\NormalTok{(}\FunctionTok{lm}\NormalTok{(f\_sit, }\AttributeTok{data =}\NormalTok{ b))}\SpecialCharTok{$}\NormalTok{r.squared}
+\NormalTok{  \})}
+  \FunctionTok{tibble}\NormalTok{(}\AttributeTok{Subject =}\NormalTok{ subj, }\AttributeTok{diff =}\NormalTok{ diffs)}
+\NormalTok{\})}
+
+\NormalTok{boot\_summary }\OtherTok{\textless{}{-}}\NormalTok{ boot\_diff }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{group\_by}\NormalTok{(Subject) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{summarise}\NormalTok{(}\AttributeTok{mean\_diff =} \FunctionTok{mean}\NormalTok{(diff),}
+            \AttributeTok{lower =} \FunctionTok{quantile}\NormalTok{(diff, }\FloatTok{0.025}\NormalTok{),}
+            \AttributeTok{upper =} \FunctionTok{quantile}\NormalTok{(diff, }\FloatTok{0.975}\NormalTok{))}
+
+\FunctionTok{kable}\NormalTok{(boot\_summary, }\AttributeTok{digits =} \DecValTok{3}\NormalTok{,}
+      \AttributeTok{caption =} \StringTok{"Bootstrap 95\% CI for R²(controllable) − R²(situational)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[]{@{}lrrr@{}}
+\caption{Bootstrap 95\% CI for R²(controllable) −
+R²(situational)}\tabularnewline
+\toprule\noalign{}
+Subject & mean\_diff & lower & upper \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+Subject & mean\_diff & lower & upper \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Math & 0.034 & -0.043 & 0.107 \\
+Portuguese & 0.102 & 0.008 & 0.185 \\
+\end{longtable}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(boot\_diff, }\FunctionTok{aes}\NormalTok{(diff, }\AttributeTok{fill =}\NormalTok{ Subject)) }\SpecialCharTok{+}
+  \FunctionTok{geom\_histogram}\NormalTok{(}\AttributeTok{bins =} \DecValTok{40}\NormalTok{, }\AttributeTok{color =} \StringTok{"white"}\NormalTok{, }\AttributeTok{alpha =} \FloatTok{0.8}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{geom\_vline}\NormalTok{(}\AttributeTok{xintercept =} \DecValTok{0}\NormalTok{, }\AttributeTok{linetype =} \StringTok{"dashed"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{facet\_wrap}\NormalTok{(}\SpecialCharTok{\textasciitilde{}}\NormalTok{ Subject, }\AttributeTok{ncol =} \DecValTok{1}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{scale\_fill\_manual}\NormalTok{(}\AttributeTok{values =}\NormalTok{ subject\_colors) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{title =} \StringTok{"Bootstrap distribution of the R² difference"}\NormalTok{,}
+       \AttributeTok{subtitle =} \StringTok{"Right of the dashed line = controllable factors explain more"}\NormalTok{,}
+       \AttributeTok{x =} \StringTok{"R²(controllable) − R²(situational)"}\NormalTok{, }\AttributeTok{y =} \StringTok{"Bootstrap samples"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}\AttributeTok{legend.position =} \StringTok{"none"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/bootstrap-1.pdf}}
+
+\section{11. Checking Assumptions}\label{checking-assumptions}
+
+Linear regression assumes:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Linearity:} the mean grade changes linearly with each
+  predictor.
+\item
+  \textbf{Independence:} observations are independent of each other.
+\item
+  \textbf{Normality:} the errors are normally distributed.
+\item
+  \textbf{Constant variance:} the spread of errors is the same at all
+  fitted values.
+\end{enumerate}
+
+\subsection{11.1 Diagnostic plots}\label{diagnostic-plots}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{2}\NormalTok{, }\DecValTok{2}\NormalTok{))}
+\FunctionTok{plot}\NormalTok{(models}\SpecialCharTok{$}\NormalTok{Math}\SpecialCharTok{$}\NormalTok{full, }\AttributeTok{main =} \StringTok{"Math"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/diagnostics-math-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{2}\NormalTok{, }\DecValTok{2}\NormalTok{))}
+\FunctionTok{plot}\NormalTok{(models}\SpecialCharTok{$}\NormalTok{Portuguese}\SpecialCharTok{$}\NormalTok{full, }\AttributeTok{main =} \StringTok{"Portuguese"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{Stat_files/figure-latex/diagnostics-por-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+How to read them:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Residuals vs Fitted:} a flat red line with no curve means
+  linearity is reasonable. The diagonal stripes are expected because
+  grades are whole numbers.
+\item
+  \textbf{Normal Q-Q:} points close to the line mean the errors are
+  roughly normal.
+\item
+  \textbf{Scale-Location:} a flat line means the spread is constant.
+\item
+  \textbf{Residuals vs Leverage:} points outside the dashed Cook's
+  distance lines would be influential.
+\end{itemize}
 
 \end{document}
