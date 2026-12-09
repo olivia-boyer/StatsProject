@@ -24,13 +24,14 @@ MathEnvReg <- lm(Math ~ as.factor(Medu) + as.factor(Fedu) + traveltime.x + sex +
 PortEnvReg <- lm(Portugese ~ as.factor(Medu) + as.factor(Fedu) + traveltime.x + sex + internet, d32)
 MathSelfReg <- lm(Math ~ studytime.x + as.factor(failures.x) + higher.x + romantic.x + Walc.x + Dalc.x, d32)
 PortSelfReg <- lm(Portugese ~ studytime.x + as.factor(failures.x) + higher.x + romantic.x + Walc.x + Dalc.x, d32)
-summary(MathEnvReg)
 
-summary(PortEnvReg)
+summary(MathEnvReg) #R^2 adj = 0.05583, p-value = 0.001548, strongest factor is sexM with 0.8729 slope and p-value 0.0129
 
-summary(MathSelfReg)
+summary(PortEnvReg)  #R^2 adj = 0.07143, p-value = 0.001969. strongest factor is sexM with -1.1153 slope and p-value 5.66e-5
 
-summary(PortSelfReg)
+summary(MathSelfReg) #R^2 adj = 0.09487, p-value = 1.861e-06, strongest factor was past failure, with the stronges predictor being 2 past failures that had slo of -4.0773 and p-value 0.000767
+
+summary(PortSelfReg) #R^2 adj = 0.2444, p-value = 2.2e-16, strongest factos were 1: 1 past failure- -2.5134 slope 1.15e-07, and second was interest in higher education with slope 2.72599 and p-value 0.000557
 
 
 #multiple regression on all variables- investigate whats going on with medu and fedu
