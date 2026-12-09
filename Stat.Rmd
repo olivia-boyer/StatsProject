@@ -764,12 +764,6 @@ ggplot(coef_table, aes(estimate, reorder(variable, estimate), color = group)) +
 
 
 
-
-
-
-
-**Summary.** 
-
 # 9. Checking Assumptions
 
 1. **Linearity:** the mean grade is a linear function of the predictors,
