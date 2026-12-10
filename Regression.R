@@ -21,9 +21,9 @@ rename("Math" = "G3.x", "Portugese" = "G3.y")
 #MathSelfReg <- lm(formula = Math ~ studytime.x + as.factor(reason) + paid.x + activities.x + as.factor(freetime.x) + as.factor(goout.x) + absences.x + failures.x + higher.x + romantic.x + Walc.x + Dalc.x, data = d32)
 #PortSelfReg <- lm(formula = Portugese ~ studytime.y + as.factor(reason) + paid.y + activities.y + as.factor(freetime.y) + as.factor(goout.y) + absences.y + failures.y + higher.y + romantic.y + Walc.y + Dalc.y, data = d32)
 MathEnvReg <- lm(Math ~ as.factor(Medu) + as.factor(Fedu) + traveltime.x + sex + internet, d32)
-PortEnvReg <- lm(Portugese ~ as.factor(Medu) + as.factor(Fedu) + traveltime.x + sex + internet, d32)
+PortEnvReg <- lm(Portugese ~ as.factor(Medu) + as.factor(Fedu) + traveltime.y + sex + internet, d32)
 MathSelfReg <- lm(Math ~ studytime.x + as.factor(failures.x) + higher.x + romantic.x + Walc.x + Dalc.x, d32)
-PortSelfReg <- lm(Portugese ~ studytime.x + as.factor(failures.x) + higher.x + romantic.x + Walc.x + Dalc.x, d32)
+PortSelfReg <- lm(Portugese ~ studytime.y + as.factor(failures.y) + higher.y + romantic.y + Walc.y + Dalc.y, d32)
 
 summary(MathEnvReg) #R^2 adj = 0.05583, p-value = 0.001548, strongest factor is sexM with 0.8729 slope and p-value 0.0129
 

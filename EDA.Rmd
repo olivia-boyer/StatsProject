@@ -1,5 +1,5 @@
 ---
-title: "Analysis of Factors Affecting Student Performance in Portugal"
+title: "Exploratory data analysis (EDA)"
 date: "Last updated on `r Sys.Date()`"
 output:
   html_document:
@@ -11,7 +11,7 @@ output:
     toc: true
 ---
 
-```{r setup, include=FALSE}
+```{r eda-setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = TRUE,
   message = FALSE,
@@ -199,7 +199,6 @@ Situational factors describe students' circumstances and backgrounds, while cont
 
 Some variables may reflect both categories. Our classification is a working definition for this analysis.
 
-## 3.6 Create a long-format dataset
 
 ```{r long-data}
 d_long <- d32 %>%
@@ -231,7 +230,7 @@ d_long <- d32 %>%
 dim(d_long)
 ```
 
-Each matched student appears twice in the long-format dataset, once for Math and once for Portuguese.
+Each matched student appears twice in the long-format dataset.
 
 # 4. Exploratory Data Analysis
 
@@ -547,257 +546,6 @@ ggplot(
   )
 ```
 
-# 8. Multiple Regression
-
-## 8.1 Variables
-
-- **Response:** final grade, `Math` or `Portuguese` (0 to 20).
-- **Situational predictors:** `sex`, `Medu`, `Fedu`, `traveltime`, `internet`, `health`
-- **Controllable predictors:** `studytime`, `failures`, `higher`, `romantic`, `Dalc`, `Walc`
-
-
-The yes/no variables are categorical, so we convert them to factors. The first level is
-the baseline (reference category).
-
-```{r factors}
-d32 <- d32 %>%
-  mutate(
-    sex = factor(sex, levels = c("F", "M")),
-    internet = factor(internet, levels = c("no", "yes")),
-    higher.x = factor(higher.x, levels = c("no", "yes")),
-    higher.y = factor(higher.y, levels = c("no", "yes")),
-    romantic.x = factor(romantic.x, levels = c("no", "yes")),
-    romantic.y = factor(romantic.y, levels = c("no", "yes"))
-  )
-```
-
-Baselines: female, no internet, does not want higher education, not in a relationship.
-
-## 8.2 Multiple regression model
-
-$$
-Y_i = \beta_0 + \beta_1 X_{i1} + \beta_2 X_{i2} + \cdots + \beta_{12} X_{i,12} + \varepsilon_i,
-\qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)
-$$
-
-For our data:
-
-$$
-\begin{aligned}
-\text{Grade}_i = \beta_0 &+ \beta_1 \text{sex}_i + \beta_2 \text{Medu}_i + \beta_3 \text{Fedu}_i
-+ \beta_4 \text{traveltime}_i + \beta_5 \text{internet}_i + \beta_6 \text{health}_i \\
-&+ \beta_7 \text{studytime}_i + \beta_8 \text{failures}_i + \beta_9 \text{higher}_i
-+ \beta_{10} \text{romantic}_i + \beta_{11} \text{Dalc}_i + \beta_{12} \text{Walc}_i
-+ \varepsilon_i
-\end{aligned}
-$$
-
-- $\beta_0$: mean grade when all predictors are 0 (not realistic, but needed for the
-  model).
-- $\beta_k$: change in mean grade for a one-unit increase in $X_k$, **holding the
-  other variables fixed**.
-- For a yes/no variable, $\beta_k$ is the difference in mean grade between "yes" and
-  the baseline, holding the others fixed. For example, $\beta_1$ is the difference
-  between boys and girls with the same background and habits.
-- $\varepsilon_i$: the part of the grade not explained by the predictors.
-
-## 8.3 Fit the full models
-
-**Math**
-
-```{r math-full}
-math_full <- lm(Math ~ sex + Medu + Fedu + traveltime.x + internet + health.x +
-                  studytime.x + failures.x + higher.x + romantic.x + Dalc.x + Walc.x,
-                data = d32)
-summary(math_full)
-```
-
-**Portuguese**
-
-```{r por-full}
-por_full <- lm(Portuguese ~ sex + Medu + Fedu + traveltime.y + internet + health.y +
-                 studytime.y + failures.y + higher.y + romantic.y + Dalc.y + Walc.y,
-               data = d32)
-summary(por_full)
-```
-
-How to read the output:
-
-- Each row tests $H_0: \beta_k = 0$ vs $H_a: \beta_k \neq 0$, holding the other
-  variables fixed.
-- The **F-statistic** at the bottom tests $H_0: \beta_1 = \cdots = \beta_{12} = 0$ vs
-  $H_a$: at least one $\beta_k \neq 0$.
-- **Adjusted R²** is the share of variation in grades explained by the model, adjusted
-  for the number of variables.
-
-## 8.4 Interpretation
-
-**Math** (adjusted R² = 0.142, overall F-test p < 0.001)
-
-- **Past failures** ($\hat\beta = -1.06$, p < 0.001): each additional past failure is
-  linked to a final grade about 1.1 points lower, holding the other variables fixed.
-- **Sex** ($\hat\beta = 1.40$, p < 0.001): boys score about 1.4 points higher than
-  girls with the same background and habits.
-- **Weekend alcohol** ($\hat\beta = -0.39$, p = 0.026): each step up the 1-5 scale is
-  linked to a grade about 0.4 points lower.
-- All other variables are not significant at the 0.05 level.
-
-**Portuguese** (adjusted R² = 0.214, overall F-test p < 0.001)
-
-- **Wants higher education** ($\hat\beta = 2.69$, p < 0.001): students who want to go
-  to university score about 2.7 points higher, holding the other variables fixed.
-- **Past failures** ($\hat\beta = -0.76$, p = 0.007): about 0.8 points lower per
-  failure.
-- **Study time** ($\hat\beta = 0.42$, p = 0.009): about 0.4 points higher per study-time
-  level.
-- **Weekday alcohol** ($\hat\beta = -0.42$, p = 0.027): about 0.4 points lower per step.
-- **Mother's education** ($\hat\beta = 0.31$, p = 0.046): about 0.3 points higher per
-  education level.
-- **Health** ($\hat\beta = -0.20$, p = 0.029): slightly lower grades for students
-  reporting better health. This is a small and surprising effect, so we do not read
-  much into it.
-- All other variables are not significant at the 0.05 level.
-
-## 8.5 Situational vs controllable factors
-
-To answer the research question, we fit each group on its own and compare.
-
-```{r group-models}
-math_sit <- lm(Math ~ sex + Medu + Fedu + traveltime.x + internet + health.x,
-               data = d32)
-math_con <- lm(Math ~ studytime.x + failures.x + higher.x + romantic.x + Dalc.x + Walc.x,
-               data = d32)
-
-por_sit <- lm(Portuguese ~ sex + Medu + Fedu + traveltime.y + internet + health.y,
-              data = d32)
-por_con <- lm(Portuguese ~ studytime.y + failures.y + higher.y + romantic.y + Dalc.y + Walc.y,
-              data = d32)
-
-adj_r2 <- tibble(
-  Subject = rep(c("Math", "Portuguese"), each = 3),
-  Model = rep(c("Situational only", "Controllable only", "Full model"), 2),
-  Adj_R2 = c(summary(math_sit)$adj.r.squared, summary(math_con)$adj.r.squared,
-             summary(math_full)$adj.r.squared, summary(por_sit)$adj.r.squared,
-             summary(por_con)$adj.r.squared, summary(por_full)$adj.r.squared)
-) %>%
-  mutate(Model = factor(Model, levels = c("Situational only", "Controllable only",
-                                          "Full model")))
-
-kable(adj_r2, digits = 3)
-
-ggplot(adj_r2, aes(Subject, Adj_R2, fill = Model)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
-  geom_text(aes(label = sprintf("%.3f", Adj_R2)),
-            position = position_dodge(width = 0.8), vjust = -0.4, size = 3.5) +
-  scale_fill_manual(values = c(group_colors[["Situational"]],
-                               group_colors[["Controllable"]], "grey60")) +
-  labs(title = "Variation in final grade explained by each group of factors",
-       x = NULL, y = "Adjusted R²", fill = NULL)
-```
-
-**Partial F-tests.** `anova(smaller, full)` tests whether the variables in the full
-model but not in the smaller model add anything.
-
-**Test 1: Do controllable factors add to situational factors?**
-
-- $H_0: \beta_{studytime} = \beta_{failures} = \beta_{higher} = \beta_{romantic} = \beta_{Dalc} = \beta_{Walc} = 0$
-- $H_a$: at least one of these coefficients is not 0.
-
-**Test 2: Do situational factors add to controllable factors?**
-
-- $H_0: \beta_{sex} = \beta_{Medu} = \beta_{Fedu} = \beta_{traveltime} = \beta_{internet} = \beta_{health} = 0$
-- $H_a$: at least one of these coefficients is not 0.
-
-```{r partial-f}
-anova(math_sit, math_full)   # Test 1, Math
-anova(math_con, math_full)   # Test 2, Math
-
-anova(por_sit, por_full)     # Test 1, Portuguese
-anova(por_con, por_full)     # Test 2, Portuguese
-```
-
-| Subject | Test | F | df | p-value | Decision at $\alpha = 0.05$ |
-|---|---|---|---|---|---|
-| Math | Controllable added to situational | 6.39 | 6, 327 | < 0.001 | Reject $H_0$ |
-| Math | Situational added to controllable | 4.36 | 6, 327 | < 0.001 | Reject $H_0$ |
-| Portuguese | Controllable added to situational | 10.04 | 6, 327 | < 0.001 | Reject $H_0$ |
-| Portuguese | Situational added to controllable | 2.34 | 6, 327 | 0.031 | Reject $H_0$ |
-
-**Interpretation?** 
-
-## 8.6 Full model coefficients
-
-```{r coefficients}
-coef_table <- bind_rows(
-  tibble(Subject = "Math", term = names(coef(math_full)),
-         estimate = coef(math_full),
-         p_value = summary(math_full)$coefficients[, 4],
-         lower = confint(math_full)[, 1], upper = confint(math_full)[, 2]),
-  tibble(Subject = "Portuguese", term = names(coef(por_full)),
-         estimate = coef(por_full),
-         p_value = summary(por_full)$coefficients[, 4],
-         lower = confint(por_full)[, 1], upper = confint(por_full)[, 2])
-) %>%
-  filter(term != "(Intercept)") %>%
-  mutate(
-    # Match each coefficient back to its variable and group
-    variable = map_chr(term, function(t) {
-      c(sit_vars, con_vars)[startsWith(t, c(sit_vars, con_vars))][1]
-    }),
-    group = ifelse(variable %in% sit_vars, "Situational", "Controllable")
-  )
-
-coef_table %>%
-  select(Subject, group, variable, estimate, p_value, lower, upper) %>%
-  kable(digits = 3, caption = "Full model coefficients with 95% confidence intervals")
-
-ggplot(coef_table, aes(estimate, reorder(variable, estimate), color = group)) +
-  geom_vline(xintercept = 0, linetype = "dashed", color = "grey60") +
-  geom_pointrange(aes(xmin = lower, xmax = upper)) +
-  facet_wrap(~ Subject) +
-  scale_color_manual(values = group_colors) +
-  labs(title = "Estimated effect on final grade (full model, 95% CI)",
-       subtitle = "Intervals that cross the dashed line are not significant",
-       x = "Change in final grade per one-unit increase (or yes vs no)",
-       y = NULL, color = NULL)
-```
 
 
 
-# 9. Checking Assumptions
-
-1. **Linearity:** the mean grade is a linear function of the predictors,
-   $E(Y \mid X_1, \ldots, X_p) = \beta_0 + \beta_1 X_1 + \cdots + \beta_p X_p$.
-2. **Independence:** observations are independent.
-3. **Normality:** errors are normal.
-4. **Constant variance:** the spread of errors is the same for all $x$.
-5. **No extreme multicollinearity:** predictors are not exact or nearly exact linear
-   combinations of each other.
-
-Assumptions 2 and 3 together mean $\varepsilon_i \overset{iid}{\sim} N(0, \sigma^2)$.
-
-## 9.1 Residual plots
-
-```{r diagnostics-math, fig.width=9, fig.height=7}
-par(mfrow = c(2, 2))
-plot(math_full)
-par(mfrow = c(1, 1))
-```
-
-```{r diagnostics-por, fig.width=9, fig.height=7}
-par(mfrow = c(2, 2))
-plot(por_full)
-par(mfrow = c(1, 1))
-```
-
-
-
-
-
-# 10. Conclusion
-
-
-
-# 11.  Limitations:
-
--

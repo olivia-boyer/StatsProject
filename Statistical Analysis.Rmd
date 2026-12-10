@@ -1,0 +1,207 @@
+---
+title: "Statistical Analysis"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+  word_document:
+    toc: true
+  pdf_document:
+    toc: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, fig.width = 8, fig.height = 5)
+library(tidyverse)
+library(knitr)
+subject_colors <- c(Math = "#EF7900", Portuguese = "#359F9B")
+theme_set(theme_minimal())
+```
+
+# 1. Research Question and Variables
+
+**Research question:** To what extent do situational and controllable factors explain variation in final grades, and how does this differ between Math and Portuguese?
+
+**Response variables:** Final grades (G3) in Math and Portuguese, originally measured on a 0–20 scale.
+
+| Situational factors | Controllable factors |
+|---|---|
+| Sex | Study time |
+| Mother's education | Past failures |
+| Father's education | Higher education aspirations |
+| Travel time | Romantic relationship |
+| Internet access | Weekday alcohol consumption |
+| | Weekend alcohol consumption |
+
+Situational factors represent students' backgrounds and circumstances. Controllable factors represent academic history, aspirations and behaviors. These groups are appropriate because our question compares their explanatory power. Some factors, such as past failures and aspirations, may also reflect circumstances outside a student's control. Health was considered during exploration but is not included in the regression models.
+
+## Data preparation
+
+
+
+```{r data}
+math <- read.csv("student/student-mat.csv", sep = ";")
+por <- read.csv("student/student-por.csv", sep = ";")
+
+matching_vars <- c("school", "sex", "age", "address", "famsize",
+                   "Pstatus", "Medu", "Fedu", "Mjob", "Fjob",
+                   "reason", "nursery", "internet")
+
+d3 <- merge(math, por, by = matching_vars)
+d32 <- d3 %>%
+  filter(G3.x > 0, G3.y > 0) %>%
+  rename(Math = G3.x, Portuguese = G3.y)
+
+nrow(d32)
+```
+
+
+## Exploratory Data Analysis
+
+[Exploratory Data Analysis](EDA.html) for detailed EDA
+
+
+# 2. Statistical Model
+
+We use multiple linear regression because final grades are numerical and we want to compare groups of predictors while accounting for other variables within each model.
+
+$$Y_i = \beta_0 + \beta_1 X_{i1} + \cdots + \beta_p X_{ip} + \varepsilon_i$$
+
+Here, $Y_i$ is a student's final grade, $X_{ij}$ are the predictors, $\beta_0$ is the intercept and $\varepsilon_i$ is the error term. Each coefficient estimates the expected difference in mean grade for a one-unit increase in a numeric predictor, or relative to a reference category for a categorical predictor, holding the other predictors in the model constant.
+
+We fit four models: situational and controllable models for each subject. Parental education and past failures are treated as categorical; sex, internet, higher education aspirations and romantic relationship are binary categorical predictors. The remaining ordinal scales are treated as numeric scores.
+
+**Alternative methods:** One-way ANOVA compares mean grades across levels of a single factor, and simple linear regression examines one predictor at a time. Neither accounts for all predictors in a group simultaneously, so multiple regression is our main method. We compare the models using adjusted R-squared, which accounts for the number of estimated predictors.
+
+```{r regression}
+# Situational factors
+MathEnvReg <- lm(Math ~ factor(Medu) + factor(Fedu) +
+                  traveltime.x + sex + internet, data = d32)
+
+PortEnvReg <- lm(Portuguese ~ factor(Medu) + factor(Fedu) +
+                  traveltime.y + sex + internet, data = d32)
+
+# Controllable factors
+MathSelfReg <- lm(Math ~ studytime.x + factor(failures.x) +
+                   higher.x + romantic.x + Walc.x + Dalc.x,
+                 data = d32)
+
+PortSelfReg <- lm(Portuguese ~ studytime.y + factor(failures.y) +
+                   higher.y + romantic.y + Walc.y + Dalc.y,
+                 data = d32)
+
+# Full models (both groups of factors)
+MathFull <- lm(Math ~ factor(Medu) + factor(Fedu) +
+                traveltime.x + sex + internet +
+                studytime.x + factor(failures.x) +
+                higher.x + romantic.x + Walc.x + Dalc.x,
+              data = d32)
+
+PortFull <- lm(Portuguese ~ factor(Medu) + factor(Fedu) +
+                 traveltime.y + sex + internet +
+                 studytime.y + factor(failures.y) +
+                 higher.y + romantic.y + Walc.y + Dalc.y,
+               data = d32)
+```
+
+# 3. Model Assumptions
+
+- **Linearity:** the expected grade is a linear function of the model predictors as coded.
+- **Independence:** errors from different students are independent.
+- **Normality:** errors are approximately normally distributed.
+- **Constant variance:** error variance is approximately constant.
+- **Multicollinearity:** predictors are not excessively related.
+
+```{r diagnostics, fig.width=8, fig.height=7}
+par(mfrow = c(2, 2))
+plot(MathEnvReg)
+plot(PortEnvReg)
+plot(MathSelfReg)
+plot(PortSelfReg)
+par(mfrow = c(1, 1))
+```
+
+```{r correlation}
+cor(d32$Medu, d32$Fedu)
+cor(d32$Dalc.x, d32$Walc.x)
+cor(d32$Dalc.y, d32$Walc.y)
+```
+
+**Interpretation:** 
+
+
+# 4. Results and Interpretation
+
+## Model output
+
+```{r results}
+summary(MathEnvReg)
+summary(PortEnvReg)
+summary(MathSelfReg)
+summary(PortSelfReg)
+```
+
+## Model comparison
+
+```{r comparison}
+fit_table <- tibble(
+  Subject = rep(c("Math", "Portuguese"), 3),
+  Factors = rep(c("Situational", "Controllable", "Full"), each = 2),
+  Adj_R2 = c(summary(MathEnvReg)$adj.r.squared,
+             summary(PortEnvReg)$adj.r.squared,
+             summary(MathSelfReg)$adj.r.squared,
+             summary(PortSelfReg)$adj.r.squared,
+             summary(MathFull)$adj.r.squared,
+             summary(PortFull)$adj.r.squared)
+)
+
+kable(fit_table, digits = 3)
+```
+
+
+
+
+# Additional Analyses
+
+## One-way ANOVA: Past failures
+
+$H_0$: mean grades are equal across failure groups. $H_a$: at least one mean differs.
+
+```{r anova, fig.width=9, fig.height=4}
+par(mfrow = c(1, 2))
+boxplot(Math ~ failures.x, data = d32, col = "#EF7900",
+        main = "Math", xlab = "Past failures", ylab = "Final grade")
+boxplot(Portuguese ~ failures.y, data = d32, col = "#359F9B",
+        main = "Portuguese", xlab = "Past failures", ylab = "Final grade")
+par(mfrow = c(1, 1))
+
+math_aov <- aov(Math ~ factor(failures.x), data = d32)
+por_aov <- aov(Portuguese ~ factor(failures.y), data = d32)
+summary(math_aov)
+summary(por_aov)
+TukeyHSD(math_aov)
+TukeyHSD(por_aov)
+```
+
+The team's reported ANOVA results are significant for both subjects (p < 0.001). Students with past failures generally have lower grades. Small groups and unequal variances could affect these comparisons.
+
+## Partial F-tests
+
+We compare the separate models with the full models.
+
+```{r partial-f}
+anova(MathEnvReg, MathFull)
+anova(PortEnvReg, PortFull)
+
+anova(MathSelfReg, MathFull)
+anova(PortSelfReg, PortFull)
+```
+
+The reported results suggest both groups add information in Math. For Portuguese, adding controllable factors improves fit significantly, while adding situational factors to the controllable model is not significant at the 5% level (reported p = 0.076). These tests rely on the full models' assumptions, which should also be checked before drawing firm conclusions.
+
+```{r full-diagnostics, fig.width=8, fig.height=7}
+par(mfrow = c(2, 2))
+plot(MathFull)
+plot(PortFull)
+par(mfrow = c(1, 1))
+```
