@@ -2,11 +2,11 @@
 title: "Statistical Analysis"
 date: "`r Sys.Date()`"
 output:
-  html_document:
+  pdf_document:
     toc: true
   word_document:
     toc: true
-  pdf_document:
+  html_document:
     toc: true
 ---
 
@@ -157,6 +157,63 @@ fit_table <- tibble(
 
 kable(fit_table, digits = 3)
 ```
+## Significant Predictors
+
+```{r significant-predictors, fig.width=9, fig.height=6}
+get_coef <- function(model, subject) {
+  co <- summary(model)$coefficients
+
+  tibble(
+    Subject = subject,
+    Predictor = rownames(co),
+    Estimate = co[, 1],
+    p_value = co[, 4]
+  )
+}
+
+sig_coef <- bind_rows(
+  get_coef(MathEnvReg, "Math"),
+  get_coef(MathSelfReg, "Math"),
+  get_coef(PortEnvReg, "Portuguese"),
+  get_coef(PortSelfReg, "Portuguese")
+) %>%
+  filter(Predictor != "(Intercept)", p_value < 0.05) %>%
+  mutate(
+    Predictor = gsub("\\.x|\\.y", "", Predictor),
+    Predictor = recode(Predictor,
+      "sexM" = "Male vs. female",
+      "factor(failures)1" = "1 past failure",
+      "factor(failures)2" = "2 past failures",
+      "factor(failures)3" = "3 past failures",
+      "higheryes" = "Higher education goal",
+      "studytime" = "Study time level",
+      "Dalc" = "Weekday alcohol level"
+    )
+  )
+
+ggplot(sig_coef,
+       aes(Estimate, reorder(Predictor, Estimate),
+           fill = Subject)) +
+  geom_col(width = 0.6) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  geom_text(
+    aes(label = sprintf("%+.2f", Estimate),
+        hjust = ifelse(Estimate > 0, -0.2, 1.2)),
+    size = 3.8
+  ) +
+  facet_wrap(~Subject, scales = "free_y", ncol = 1) +
+  scale_fill_manual(values = subject_colors) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.2, 0.2))
+  ) +
+  labs(
+    title = "Significant Predictors of Final Grades",
+    subtitle = "Regression coefficients with p < 0.05",
+    x = "Estimated difference in final grade",
+    y = NULL
+  ) +
+  theme(legend.position = "none")
+```
 
 
 
@@ -187,21 +244,3 @@ The team's reported ANOVA results are significant for both subjects (p < 0.001).
 
 ## Partial F-tests
 
-We compare the separate models with the full models.
-
-```{r partial-f}
-anova(MathEnvReg, MathFull)
-anova(PortEnvReg, PortFull)
-
-anova(MathSelfReg, MathFull)
-anova(PortSelfReg, PortFull)
-```
-
-The reported results suggest both groups add information in Math. For Portuguese, adding controllable factors improves fit significantly, while adding situational factors to the controllable model is not significant at the 5% level (reported p = 0.076). These tests rely on the full models' assumptions, which should also be checked before drawing firm conclusions.
-
-```{r full-diagnostics, fig.width=8, fig.height=7}
-par(mfrow = c(2, 2))
-plot(MathFull)
-plot(PortFull)
-par(mfrow = c(1, 1))
-```
