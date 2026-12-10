@@ -11,7 +11,7 @@ d3<-merge(d1,d2,by=c("school","sex","age","address","famsize","Pstatus","Medu","
 d32<- d3 %>%
   subset(G3.x != 0 & G3.y != 0)
 d32 <- d32 %>%
-rename("Math" = "G3.x", "Portugese" = "G3.y")
+  rename("Math" = "G3.x", "Portugese" = "G3.y")
 
 #some plots jsut to visualize for myself
 
@@ -21,10 +21,14 @@ rename("Math" = "G3.x", "Portugese" = "G3.y")
 #MathSelfReg <- lm(formula = Math ~ studytime.x + as.factor(reason) + paid.x + activities.x + as.factor(freetime.x) + as.factor(goout.x) + absences.x + failures.x + higher.x + romantic.x + Walc.x + Dalc.x, data = d32)
 #PortSelfReg <- lm(formula = Portugese ~ studytime.y + as.factor(reason) + paid.y + activities.y + as.factor(freetime.y) + as.factor(goout.y) + absences.y + failures.y + higher.y + romantic.y + Walc.y + Dalc.y, data = d32)
 MathEnvReg <- lm(Math ~ as.factor(Medu) + as.factor(Fedu) + traveltime.x + sex + internet, d32)
-PortEnvReg <- lm(Portugese ~ as.factor(Medu) + as.factor(Fedu) + traveltime.y + sex + internet, d32)
+PortEnvReg <- lm(Portugese ~ as.factor(Medu) + as.factor(Fedu) + traveltime.x + sex + internet, d32)
 MathSelfReg <- lm(Math ~ studytime.x + as.factor(failures.x) + higher.x + romantic.x + Walc.x + Dalc.x, d32)
-PortSelfReg <- lm(Portugese ~ studytime.y + as.factor(failures.y) + higher.y + romantic.y + Walc.y + Dalc.y, d32)
+PortSelfReg <- lm(Portugese ~ studytime.x + as.factor(failures.x) + higher.x + romantic.x + Walc.x + Dalc.x, d32)
 
+plot(MathEnvReg)
+plot(PortEnvReg)
+plot(MathSelfReg)
+plot(PortSelfReg)
 summary(MathEnvReg) #R^2 adj = 0.05583, p-value = 0.001548, strongest factor is sexM with 0.8729 slope and p-value 0.0129
 
 summary(PortEnvReg)  #R^2 adj = 0.07143, p-value = 0.001969. strongest factor is sexM with -1.1153 slope and p-value 5.66e-5
@@ -38,4 +42,3 @@ summary(PortSelfReg) #R^2 adj = 0.2444, p-value = 2.2e-16, strongest factos were
 # eliminate ones with high r^2 values- only keep once with significance to get better fit
 # use anova to compare the 4 models
 #determine conclusions based on this
-
