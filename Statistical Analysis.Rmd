@@ -2,11 +2,11 @@
 title: "Statistical Analysis"
 date: "`r Sys.Date()`"
 output:
-  pdf_document:
+  html_document:
     toc: true
   word_document:
     toc: true
-  html_document:
+  pdf_document:
     toc: true
 ---
 
@@ -40,19 +40,35 @@ Situational factors represent students' backgrounds and circumstances. Controlla
 
 
 ```{r data}
+library(dplyr)
+
 math <- read.csv("student/student-mat.csv", sep = ";")
-por <- read.csv("student/student-por.csv", sep = ";")
+por  <- read.csv("student/student-por.csv", sep = ";")
 
 matching_vars <- c("school", "sex", "age", "address", "famsize",
                    "Pstatus", "Medu", "Fedu", "Mjob", "Fjob",
                    "reason", "nursery", "internet")
 
-d3 <- merge(math, por, by = matching_vars)
+#only students whose 13 values are unique within each file
+keep_unique <- function(d) {
+  d %>%
+    group_by(across(all_of(matching_vars))) %>%
+    filter(n() == 1) %>%
+    ungroup()
+}
+
+d3 <- merge(keep_unique(math), keep_unique(por), by = matching_vars)
+
+d3 <- d3 %>%
+  mutate(MeduF = relevel(factor(Medu), ref = "4"),
+         FeduF = relevel(factor(Fedu), ref = "4"))
+
 d32 <- d3 %>%
   filter(G3.x > 0, G3.y > 0) %>%
   rename(Math = G3.x, Portuguese = G3.y)
 
-nrow(d32)
+nrow(d3)   # 358
+nrow(d32)  # 324
 ```
 
 
